@@ -1,0 +1,861 @@
+{
+  "data": {
+    "start": "2015-01-01",
+    "end": "2026-11-30",
+    "n_days": 2940,
+    "tickers": [
+      "AXISBANK.NS",
+      "BAJAJ-AUTO.NS",
+      "BRITANNIA.NS",
+      "DABUR.NS",
+      "EICHERMOT.NS",
+      "HAL.NS",
+      "HCLTECH.NS",
+      "HDFCBANK.NS",
+      "HEROMOTOCO.NS",
+      "HINDUNILVR.NS",
+      "ICICIBANK.NS",
+      "INFY.NS",
+      "ITC.NS",
+      "KOTAKBANK.NS",
+      "M&M.NS",
+      "MARUTI.NS",
+      "NESTLEIND.NS",
+      "RELIANCE.NS",
+      "SBIN.NS",
+      "TCS.NS",
+      "TECHM.NS",
+      "WIPRO.NS",
+      "^NSEI"
+    ]
+  },
+  "legacy": {
+    "price_used_2024": 2287.0,
+    "actual_latest_price": 4364.55,
+    "mean_log_return_as_coded": -0.6593566493544685,
+    "mean_log_return_correct": 0.6593566493544685,
+    "vol_annual": 0.4163103190521252,
+    "p_hit_2024_report": 0.2133,
+    "p_hit_gbm_trailing_drift": 0.5995152469657757,
+    "p_hit_gbm_zero_drift": 0.4262420041600956,
+    "realized_hit": false,
+    "barrier": 4771.042850896371,
+    "fan_mu": 0.7026127701973064,
+    "fan_share_of_days_inside_90pct_band": 0.8181818181818182
+  },
+  "fits": {
+    "NIFTY 50": {
+      "asset": "NIFTY 50",
+      "years": 11.658730158730158,
+      "excess kurtosis": 19.39776393123102,
+      "GBM mu (se)": "+0.111 (0.048)",
+      "GBM sigma": 0.1624561101113812,
+      "jumps/yr": "24.5",
+      "mean jump": -0.0039106522105837194,
+      "jump share of var": 0.45505171535862676,
+      "GARCH a+b": 0.9695355965291172,
+      "vol half-life (d)": 22.404331102619853,
+      "t dof": 6.673430385347326,
+      "calm vol": 0.11698569673656414,
+      "turbulent vol": 0.3488470036764577,
+      "calm spell (d)": 67.08197614828488,
+      "turbulent spell (d)": 8.773527913482283,
+      "time turbulent": 0.11566105877219156
+    },
+    "HAL": {
+      "asset": "HAL",
+      "years": 8.488095238095237,
+      "excess kurtosis": 8.469288102541908,
+      "GBM mu (se)": "+0.347 (0.121)",
+      "GBM sigma": 0.3530757428428775,
+      "jumps/yr": "63.0 (at bound)",
+      "mean jump": 0.007913630548197065,
+      "jump share of var": 0.5918317560024079,
+      "GARCH a+b": 0.9195348064613992,
+      "vol half-life (d)": 8.262830049898248,
+      "t dof": 3.5692340038583183,
+      "calm vol": 0.21553370166188804,
+      "turbulent vol": 0.5986567415387258,
+      "calm spell (d)": 9.792186404927309,
+      "turbulent spell (d)": 3.136608235720933,
+      "time turbulent": 0.24260639316362953
+    },
+    "RELIANCE": {
+      "asset": "RELIANCE",
+      "years": 11.662698412698411,
+      "excess kurtosis": 8.518786782291278,
+      "GBM mu (se)": "+0.207 (0.079)",
+      "GBM sigma": 0.2692012849307677,
+      "jumps/yr": "18.4",
+      "mean jump": 0.003911464463263608,
+      "jump share of var": 0.3874754446415535,
+      "GARCH a+b": 0.9717016112753892,
+      "vol half-life (d)": 24.14599610677091,
+      "t dof": 5.208143683289807,
+      "calm vol": 0.21250323808251426,
+      "turbulent vol": 0.6276289118497479,
+      "calm spell (d)": 51.017052425986186,
+      "turbulent spell (d)": 4.231589003603134,
+      "time turbulent": 0.07659172957213846
+    },
+    "TCS": {
+      "asset": "TCS",
+      "years": 11.662698412698411,
+      "excess kurtosis": 3.741017760511789,
+      "GBM mu (se)": "+0.114 (0.070)",
+      "GBM sigma": 0.24006341947175283,
+      "jumps/yr": "63.0 (at bound)",
+      "mean jump": 3.3800854827090076e-05,
+      "jump share of var": 0.5230306059762879,
+      "GARCH a+b": 0.9701059595153327,
+      "vol half-life (d)": 22.838474779934455,
+      "t dof": 4.426054047688972,
+      "calm vol": 0.16474077091006784,
+      "turbulent vol": 0.39727334884552495,
+      "calm spell (d)": 9.818868471642181,
+      "turbulent spell (d)": 2.9787748913912595,
+      "time turbulent": 0.232759642294423
+    },
+    "HDFCBANK": {
+      "asset": "HDFCBANK",
+      "years": 11.662698412698411,
+      "excess kurtosis": 9.722163855940876,
+      "GBM mu (se)": "+0.146 (0.066)",
+      "GBM sigma": 0.22406122300888473,
+      "jumps/yr": "63.0 (at bound)",
+      "mean jump": 0.0005556990341314767,
+      "jump share of var": 0.5663515703168236,
+      "GARCH a+b": 0.9736080034444253,
+      "vol half-life (d)": 25.9154185841786,
+      "t dof": 5.324244984301362,
+      "calm vol": 0.15549250069730133,
+      "turbulent vol": 0.4287681319759854,
+      "calm spell (d)": 39.683437238463014,
+      "turbulent spell (d)": 7.80046648246926,
+      "time turbulent": 0.16427601505371994
+    }
+  },
+  "bic_vs_gbm": {
+    "NIFTY 50": {
+      "JB p-value": 0.0,
+      "Merton": -701.4924067543798,
+      "GARCH-t": -1068.9528850394963,
+      "Regime-switching": -866.0101434615644
+    },
+    "HAL": {
+      "JB p-value": 0.0,
+      "Merton": -440.948541835116,
+      "GARCH-t": -540.6705155436775,
+      "Regime-switching": -480.29336729134593
+    },
+    "RELIANCE": {
+      "JB p-value": 0.0,
+      "Merton": -501.8654592072089,
+      "GARCH-t": -669.904604002244,
+      "Regime-switching": -558.6221654989204
+    },
+    "TCS": {
+      "JB p-value": 0.0,
+      "Merton": -343.92456928268075,
+      "GARCH-t": -444.82014141428954,
+      "Regime-switching": -377.4427082794682
+    },
+    "HDFCBANK": {
+      "JB p-value": 0.0,
+      "Merton": -577.4326147546963,
+      "GARCH-t": -918.5718723385799,
+      "Regime-switching": -764.9219057992377
+    }
+  },
+  "regimes": {
+    "P": [
+      [
+        0.9850928661107196,
+        0.01490713388928041
+      ],
+      [
+        0.11397923501939278,
+        0.8860207649806072
+      ]
+    ],
+    "annual_vols": [
+      0.11698569673656414,
+      0.3488470036764577
+    ],
+    "durations_days": [
+      67.08197614828488,
+      8.773527913482283
+    ],
+    "first_turbulent_signal_2020": "2020-02-28"
+  },
+  "oos": {
+    "NIFTY 50": {
+      "GBM": {
+        "n_days": 1930,
+        "mean_logscore": 2.9907632156816812,
+        "pit_ks_pvalue": 2.3553462249998455e-09,
+        "var1_rate": 0.020207253886010364,
+        "var1_kupiec_p": 7.527435979145218e-05,
+        "var1_indep_p": 0.0009004955659753714,
+        "var1_cc_p": 1.5966820822807513e-06,
+        "var5_rate": 0.038860103626943004,
+        "var5_kupiec_p": 0.019648027034334107,
+        "var5_indep_p": 0.09643187915805719,
+        "var5_cc_p": 0.016519023722416867,
+        "dm_vs_gbm": 0.0
+      },
+      "Merton": {
+        "n_days": 1930,
+        "mean_logscore": 3.2091960518372318,
+        "pit_ks_pvalue": 0.8201310239321105,
+        "var1_rate": 0.010880829015544042,
+        "var1_kupiec_p": 0.7013789474180419,
+        "var1_indep_p": 4.106167546634212e-05,
+        "var1_cc_p": 0.00020667627191194704,
+        "var5_rate": 0.057512953367875645,
+        "var5_kupiec_p": 0.13871721482889796,
+        "var5_indep_p": 0.013283325265063253,
+        "var5_cc_p": 0.015583296827904453,
+        "dm_vs_gbm": 2.5177289824734497
+      },
+      "GARCH-t": {
+        "n_days": 1930,
+        "mean_logscore": 3.31445327626276,
+        "pit_ks_pvalue": 0.3613227235741585,
+        "var1_rate": 0.015544041450777202,
+        "var1_kupiec_p": 0.023575829593454323,
+        "var1_indep_p": 0.3302526943451306,
+        "var1_cc_p": 0.04799116995009073,
+        "var5_rate": 0.06632124352331606,
+        "var5_kupiec_p": 0.001688155022749188,
+        "var5_indep_p": 0.37541094151563004,
+        "var5_cc_p": 0.004876348508206084,
+        "dm_vs_gbm": 2.8391363088844948
+      },
+      "Regime-switching": {
+        "n_days": 1930,
+        "mean_logscore": 3.1862159050696803,
+        "pit_ks_pvalue": 0.20975673535856498,
+        "var1_rate": 0.01917098445595855,
+        "var1_kupiec_p": 0.00032428792835162033,
+        "var1_indep_p": 0.2289716350755099,
+        "var1_cc_p": 0.0007571640173367714,
+        "var5_rate": 0.061658031088082904,
+        "var5_kupiec_p": 0.023147483596802524,
+        "var5_indep_p": 0.04181868738550434,
+        "var5_cc_p": 0.009561934346298925,
+        "dm_vs_gbm": 3.1897772667030675
+      }
+    },
+    "HAL": {
+      "GBM": {
+        "n_days": 1131,
+        "mean_logscore": 2.4266625449836954,
+        "pit_ks_pvalue": 3.241611948782794e-09,
+        "var1_rate": 0.008841732979664015,
+        "var1_kupiec_p": 0.68962823339537,
+        "var1_indep_p": 0.6726017688062984,
+        "var1_cc_p": 0.8444827588258295,
+        "var5_rate": 0.034482758620689655,
+        "var5_kupiec_p": 0.011391773975170414,
+        "var5_indep_p": 0.010424561755425665,
+        "var5_cc_p": 0.0015307299288160562,
+        "dm_vs_gbm": 0.0
+      },
+      "Merton": {
+        "n_days": 1131,
+        "mean_logscore": 2.4905167152321877,
+        "pit_ks_pvalue": 0.00010032101547056246,
+        "var1_rate": 0.008841732979664015,
+        "var1_kupiec_p": 0.68962823339537,
+        "var1_indep_p": 0.6726017688062984,
+        "var1_cc_p": 0.8444827588258295,
+        "var5_rate": 0.05570291777188329,
+        "var5_kupiec_p": 0.3871109676069713,
+        "var5_indep_p": 0.026704325552785964,
+        "var5_cc_p": 0.059077098010722494,
+        "dm_vs_gbm": 2.4050565771634544
+      },
+      "GARCH-t": {
+        "n_days": 1131,
+        "mean_logscore": 2.5171406247527126,
+        "pit_ks_pvalue": 0.0005472271551865151,
+        "var1_rate": 0.004420866489832007,
+        "var1_kupiec_p": 0.03403391184856407,
+        "var1_indep_p": 0.8330286229159107,
+        "var1_cc_p": 0.10344429052416648,
+        "var5_rate": 0.04597701149425287,
+        "var5_kupiec_p": 0.529387817562945,
+        "var5_indep_p": 0.11822821022232967,
+        "var5_cc_p": 0.24217329004614574,
+        "dm_vs_gbm": 2.8902799544898214
+      },
+      "Regime-switching": {
+        "n_days": 1131,
+        "mean_logscore": 2.5044215624334103,
+        "pit_ks_pvalue": 0.00037603836228235216,
+        "var1_rate": 0.008841732979664015,
+        "var1_kupiec_p": 0.68962823339537,
+        "var1_indep_p": 0.6726017688062984,
+        "var1_cc_p": 0.8444827588258295,
+        "var5_rate": 0.05305039787798409,
+        "var5_kupiec_p": 0.6410183487212506,
+        "var5_indep_p": 0.641791283541241,
+        "var5_cc_p": 0.8050024647822699,
+        "dm_vs_gbm": 2.9850758609667793
+      }
+    },
+    "RELIANCE": {
+      "GBM": {
+        "n_days": 1931,
+        "mean_logscore": 2.5994903488510923,
+        "pit_ks_pvalue": 7.462923758050925e-13,
+        "var1_rate": 0.011393060590367685,
+        "var1_kupiec_p": 0.547265558927832,
+        "var1_indep_p": 0.2505104630675632,
+        "var1_cc_p": 0.43112953812434507,
+        "var5_rate": 0.03469704816157431,
+        "var5_kupiec_p": 0.0011222840287345146,
+        "var5_indep_p": 0.034764758575031106,
+        "var5_cc_p": 0.0005338490895874419,
+        "dm_vs_gbm": 0.0
+      },
+      "Merton": {
+        "n_days": 1931,
+        "mean_logscore": 2.7322126777997036,
+        "pit_ks_pvalue": 5.7371947828185645e-05,
+        "var1_rate": 0.010875194199896427,
+        "var1_kupiec_p": 0.703100250497803,
+        "var1_indep_p": 0.22569238281024767,
+        "var1_cc_p": 0.4464018406879544,
+        "var5_rate": 0.04557224236147074,
+        "var5_kupiec_p": 0.3650837465464549,
+        "var5_indep_p": 0.022791394723067643,
+        "var5_cc_p": 0.049671083220449955,
+        "dm_vs_gbm": 3.4181087111485553
+      },
+      "GARCH-t": {
+        "n_days": 1931,
+        "mean_logscore": 2.7772671689626,
+        "pit_ks_pvalue": 0.008685454181131112,
+        "var1_rate": 0.00983946141895391,
+        "var1_kupiec_p": 0.9433260013326907,
+        "var1_indep_p": 0.5387728480088275,
+        "var1_cc_p": 0.8257721842889724,
+        "var5_rate": 0.04557224236147074,
+        "var5_kupiec_p": 0.3650837465464549,
+        "var5_indep_p": 0.9948077186208626,
+        "var5_cc_p": 0.6635267605778599,
+        "dm_vs_gbm": 3.602922472256496
+      },
+      "Regime-switching": {
+        "n_days": 1931,
+        "mean_logscore": 2.7472850892710574,
+        "pit_ks_pvalue": 1.2296930823044452e-05,
+        "var1_rate": 0.010875194199896427,
+        "var1_kupiec_p": 0.703100250497803,
+        "var1_indep_p": 0.49667616026620653,
+        "var1_cc_p": 0.7381198595361271,
+        "var5_rate": 0.04660797514241326,
+        "var5_kupiec_p": 0.4892758445787102,
+        "var5_indep_p": 0.1864608402089398,
+        "var5_cc_p": 0.3289859394430864,
+        "dm_vs_gbm": 3.346285804224042
+      }
+    },
+    "TCS": {
+      "GBM": {
+        "n_days": 1931,
+        "mean_logscore": 2.7235456274472623,
+        "pit_ks_pvalue": 4.166583534024583e-06,
+        "var1_rate": 0.020714655618850338,
+        "var1_kupiec_p": 3.536448049034625e-05,
+        "var1_indep_p": 0.8524900307739068,
+        "var1_cc_p": 0.0001897296428936603,
+        "var5_rate": 0.047125841532884516,
+        "var5_kupiec_p": 0.5586191035588718,
+        "var5_indep_p": 0.0897336563789578,
+        "var5_cc_p": 0.19976314324326025,
+        "dm_vs_gbm": 0.0
+      },
+      "Merton": {
+        "n_days": 1931,
+        "mean_logscore": 2.807027781537744,
+        "pit_ks_pvalue": 0.04228617001345214,
+        "var1_rate": 0.010875194199896427,
+        "var1_kupiec_p": 0.703100250497803,
+        "var1_indep_p": 0.49667616026620653,
+        "var1_cc_p": 0.7381198595361271,
+        "var5_rate": 0.0523045054375971,
+        "var5_kupiec_p": 0.6445628222178319,
+        "var5_indep_p": 0.1173970371254441,
+        "var5_cc_p": 0.26387856792244246,
+        "dm_vs_gbm": 4.543348530450455
+      },
+      "GARCH-t": {
+        "n_days": 1931,
+        "mean_logscore": 2.830967745269837,
+        "pit_ks_pvalue": 0.09947869137386489,
+        "var1_rate": 0.011910926980838944,
+        "var1_kupiec_p": 0.41263402211503486,
+        "var1_indep_p": 0.45635832933661413,
+        "var1_cc_p": 0.5417204981815564,
+        "var5_rate": 0.05282237182806836,
+        "var5_kupiec_p": 0.5726819465116172,
+        "var5_indep_p": 0.5093983349358413,
+        "var5_cc_p": 0.6860812308514462,
+        "dm_vs_gbm": 4.464013571486993
+      },
+      "Regime-switching": {
+        "n_days": 1931,
+        "mean_logscore": 2.8046132236645724,
+        "pit_ks_pvalue": 0.04418760445143155,
+        "var1_rate": 0.013464526152252718,
+        "var1_kupiec_p": 0.14614265164740795,
+        "var1_indep_p": 0.39940859029650777,
+        "var1_cc_p": 0.2438792359414195,
+        "var5_rate": 0.0523045054375971,
+        "var5_kupiec_p": 0.6445628222178319,
+        "var5_indep_p": 0.8948929500027688,
+        "var5_cc_p": 0.8912419683734785,
+        "dm_vs_gbm": 5.074953272161279
+      }
+    },
+    "HDFCBANK": {
+      "GBM": {
+        "n_days": 1931,
+        "mean_logscore": 2.5703795161018954,
+        "pit_ks_pvalue": 3.939341518389155e-05,
+        "var1_rate": 0.03262558259968928,
+        "var1_kupiec_p": 2.50356751174973e-15,
+        "var1_indep_p": 0.0044267496274971365,
+        "var1_cc_p": 4.393292378210266e-16,
+        "var5_rate": 0.06525116519937856,
+        "var5_kupiec_p": 0.003247356952426879,
+        "var5_indep_p": 0.0012818352825574655,
+        "var5_cc_p": 7.368197370926055e-05,
+        "dm_vs_gbm": 0.0
+      },
+      "Merton": {
+        "n_days": 1931,
+        "mean_logscore": 2.778580823282112,
+        "pit_ks_pvalue": 0.007520053586070177,
+        "var1_rate": 0.020714655618850338,
+        "var1_kupiec_p": 3.536448049034625e-05,
+        "var1_indep_p": 0.26314309183384416,
+        "var1_cc_p": 0.00010321504592634818,
+        "var5_rate": 0.07819782496116003,
+        "var5_kupiec_p": 1.3504871763061774e-07,
+        "var5_indep_p": 6.637081162084587e-07,
+        "var5_cc_p": 3.9586658492990046e-12,
+        "dm_vs_gbm": 2.9537208296899653
+      },
+      "GARCH-t": {
+        "n_days": 1931,
+        "mean_logscore": 2.8699713322784626,
+        "pit_ks_pvalue": 0.24582795916539357,
+        "var1_rate": 0.018125323666494046,
+        "var1_kupiec_p": 0.0012739629353179592,
+        "var1_indep_p": 0.2555051050648811,
+        "var1_cc_p": 0.002919297013616947,
+        "var5_rate": 0.06525116519937856,
+        "var5_kupiec_p": 0.003247356952426879,
+        "var5_indep_p": 0.1836796056074105,
+        "var5_cc_p": 0.005432800368011237,
+        "dm_vs_gbm": 3.2725365398720543
+      },
+      "Regime-switching": {
+        "n_days": 1931,
+        "mean_logscore": 2.807828766223174,
+        "pit_ks_pvalue": 0.20182477497866957,
+        "var1_rate": 0.02019678922837908,
+        "var1_kupiec_p": 7.610346610667513e-05,
+        "var1_indep_p": 0.20466243564708914,
+        "var1_cc_p": 0.00017853102828576514,
+        "var5_rate": 0.06887622993267736,
+        "var5_kupiec_p": 0.0003072393042589238,
+        "var5_indep_p": 0.054792712830116684,
+        "var5_cc_p": 0.00023473355777780343,
+        "dm_vs_gbm": 3.484903621941099
+      }
+    }
+  },
+  "hitting": {
+    "up|GBM, trailing drift": {
+      "Brier": 0.2507686304491593,
+      "log loss": 0.6958648686031232,
+      "mean forecast": 0.49965480811618745,
+      "realised rate": 0.4617742684626103,
+      "dbrier_ci": [
+        -0.00022370655322592745,
+        0.017706349808303965
+      ]
+    },
+    "up|GBM, zero drift": {
+      "Brier": 0.24229921581983913,
+      "log loss": 0.6771077121386456,
+      "mean forecast": 0.40287614924909076,
+      "realised rate": 0.4617742684626103,
+      "dbrier_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "up|GBM, expanding-window drift": {
+      "Brier": 0.24449943473685373,
+      "log loss": 0.6814083399733523,
+      "mean forecast": 0.48713221134245405,
+      "realised rate": 0.4617742684626103,
+      "dbrier_ci": [
+        -0.0051249973066438675,
+        0.009499660839311242
+      ]
+    },
+    "up|GARCH-t, zero drift": {
+      "Brier": 0.2471005004644682,
+      "log loss": 0.6876157847646239,
+      "mean forecast": 0.3767825359962843,
+      "realised rate": 0.4617742684626103,
+      "dbrier_ci": [
+        -0.001385583959344322,
+        0.010788724737693371
+      ]
+    },
+    "up|Empirical frequency": {
+      "Brier": 0.2605769731222501,
+      "log loss": 0.7202899032800159,
+      "mean forecast": 0.47333469241067394,
+      "realised rate": 0.4617742684626103,
+      "dbrier_ci": [
+        0.008120645523958454,
+        0.02890906549658286
+      ]
+    },
+    "down|GBM, trailing drift": {
+      "Brier": 0.20111527206812543,
+      "log loss": 0.5975068834751123,
+      "mean forecast": 0.28494727874023396,
+      "realised rate": 0.2523920111472364,
+      "dbrier_ci": [
+        -0.012416389303537775,
+        0.00455512627254521
+      ]
+    },
+    "down|GBM, zero drift": {
+      "Brier": 0.20528079226815904,
+      "log loss": 0.5994716599287668,
+      "mean forecast": 0.3611420193675828,
+      "realised rate": 0.2523920111472364,
+      "dbrier_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "down|GBM, expanding-window drift": {
+      "Brier": 0.19988532370953624,
+      "log loss": 0.5917386582365091,
+      "mean forecast": 0.2916283955426573,
+      "realised rate": 0.2523920111472364,
+      "dbrier_ci": [
+        -0.01249444393954571,
+        0.0018352502987517643
+      ]
+    },
+    "down|GARCH-t, zero drift": {
+      "Brier": 0.19793103372039014,
+      "log loss": 0.5845221629650132,
+      "mean forecast": 0.33594138411518815,
+      "realised rate": 0.2523920111472364,
+      "dbrier_ci": [
+        -0.015031737522348586,
+        -9.026634944597683e-05
+      ]
+    },
+    "down|Empirical frequency": {
+      "Brier": 0.20128964569220428,
+      "log loss": 0.6180145005196396,
+      "mean forecast": 0.24400693629640216,
+      "realised rate": 0.2523920111472364,
+      "dbrier_ci": [
+        -0.016825998318048818,
+        0.009216498267793053
+      ]
+    },
+    "n_forecasts_per_side": 10765
+  },
+  "stopping": {
+    "pair": "M&M/HEROMOTOCO",
+    "half_life_days": 15.4363093740631,
+    "cost_bp": 14.63254608641689,
+    "r": 0.5,
+    "leung_li": [
+      -1.6580123851771917,
+      1.9524750958012516
+    ],
+    "chain": {
+      "Markov chain, dt = 1/252 yr": [
+        -1.4849999999999997,
+        1.785
+      ],
+      "Markov chain, dt = 1/1008 yr": [
+        -1.575,
+        1.8750000000000002
+      ],
+      "Markov chain, dt = 1/4032 yr": [
+        -1.6199999999999997,
+        1.9200000000000004
+      ],
+      "Markov chain, dt = 1/16128 yr": [
+        -1.65,
+        1.9499999999999997
+      ],
+      "Leung-Li continuous time": [
+        -1.6580123851771917,
+        1.9524750958012516
+      ]
+    }
+  },
+  "american": {
+    "Longstaff-Schwartz (2001) case": {
+      "European (BS)": 3.84430779159684,
+      "American, CRR 2000 steps": 4.486687133110599,
+      "American, LSM": 4.477434110213177,
+      "LSM s.e.": 0.009285704961892544,
+      "early-exercise premium": 0.6423793415137586
+    },
+    "At the money, high vol, 2 years": {
+      "European (BS)": 6.325998988916153,
+      "American, CRR 2000 steps": 6.922988832077817,
+      "American, LSM": 6.880410819529697,
+      "LSM s.e.": 0.02180776422090104,
+      "early-exercise premium": 0.5969898431616638
+    },
+    "Out of the money": {
+      "European (BS)": 1.0169152264282708,
+      "American, CRR 2000 steps": 1.113171831506027,
+      "American, LSM": 1.1153771308408444,
+      "LSM s.e.": 0.006551465067978151,
+      "early-exercise premium": 0.09625660507775624
+    },
+    "NIFTY ATM, GARCH vol 18.8%": {
+      "European (BS)": 984.0821812875947,
+      "American, CRR 2000 steps": 1068.2459809397785,
+      "American, LSM": 1061.5334927631998,
+      "LSM s.e.": 4.133922557566612,
+      "early-exercise premium": 84.1637996521838
+    }
+  },
+  "stability": {
+    "median_half_life_ratio_out_in": 1.0306577371600447,
+    "median_mean_shift_sd": 1.0491491510193356,
+    "share_windows_mean_shift_gt_1sd": 0.5161290322580645,
+    "mean_frac_beyond_3sd": 0.1413512827025654,
+    "n": 62
+  },
+  "pairs": {
+    "Pre-specified: optimal bands": {
+      "ann_return": 0.0058301968919374225,
+      "ann_vol": 0.042424086023367294,
+      "sharpe": 0.1582361060611825,
+      "sharpe_se": 0.3236408182501999,
+      "max_drawdown": -0.09585679081525167,
+      "calmar": 0.06082194951815335,
+      "total_return": 0.057803845439769574,
+      "years": 9.666666666666666,
+      "beta to NIFTY": 0.047343324706695326,
+      "corr to NIFTY": 0.1816616872090194,
+      "trades": 198.0
+    },
+    "Pre-specified: +/-2 sd rule": {
+      "ann_return": 0.029775062202990865,
+      "ann_vol": 0.04128948610729802,
+      "sharpe": 0.7312506621314911,
+      "sharpe_se": 0.3620864488270635,
+      "max_drawdown": -0.07498008088804042,
+      "calmar": 0.39710629610350406,
+      "total_return": 0.32793325643694704,
+      "years": 9.666666666666666,
+      "beta to NIFTY": 0.05325148706333755,
+      "corr to NIFTY": 0.20994684249025727,
+      "trades": 73.0
+    },
+    "Revised: optimal bands": {
+      "ann_return": 0.03510177674724524,
+      "ann_vol": 0.0481295819049337,
+      "sharpe": 0.740875957471336,
+      "sharpe_se": 0.3630971075839271,
+      "max_drawdown": -0.06564001870712077,
+      "calmar": 0.5347618333849945,
+      "total_return": 0.39584176641344526,
+      "years": 9.666666666666666,
+      "beta to NIFTY": 0.06371985670292467,
+      "corr to NIFTY": 0.2155161332438131,
+      "trades": 78.0
+    },
+    "Revised: +/-2 sd rule": {
+      "ann_return": 0.03279779777479108,
+      "ann_vol": 0.03909683951662135,
+      "sharpe": 0.8449683811893317,
+      "sharpe_se": 0.37467030784386035,
+      "max_drawdown": -0.07105959331126221,
+      "calmar": 0.4615534123749758,
+      "total_return": 0.3660961407084382,
+      "years": 9.666666666666666,
+      "beta to NIFTY": 0.05057318497921759,
+      "corr to NIFTY": 0.2105696322679016,
+      "trades": 84.0
+    },
+    "NIFTY 50 buy and hold (same dates)": {
+      "ann_return": 0.12468667214997442,
+      "ann_vol": 0.1627860124537384,
+      "sharpe": 0.8040078094883685,
+      "sharpe_se": 0.3699786963381124,
+      "max_drawdown": -0.384398524293999,
+      "calmar": 0.3243682383510153,
+      "total_return": 2.113902214813049,
+      "years": 9.666666666666666,
+      "beta to NIFTY": 1.0,
+      "corr to NIFTY": 1.0,
+      "trades": 1.0
+    }
+  },
+  "pairs_ablation": {
+    "fixed, stop 3 sd": {
+      "optimal Sharpe": 0.1582361060611825,
+      "+/-2 sd Sharpe": 0.7312506621314911,
+      "optimal ann. return": 0.0058301968919374225,
+      "+/-2 sd ann. return": 0.029775062202990865
+    },
+    "fixed, stop none": {
+      "optimal Sharpe": 0.5824225186310651,
+      "+/-2 sd Sharpe": 0.7312506621314911,
+      "optimal ann. return": 0.026488921982133817,
+      "+/-2 sd ann. return": 0.029775062202990865
+    },
+    "EWMA 20 d, stop 3 sd": {
+      "optimal Sharpe": 0.5362303886445381,
+      "+/-2 sd Sharpe": 0.8106155897499282,
+      "optimal ann. return": 0.023968702591615543,
+      "+/-2 sd ann. return": 0.02616649301855123
+    },
+    "EWMA 20 d, stop none": {
+      "optimal Sharpe": 0.7403638500760327,
+      "+/-2 sd Sharpe": 0.8106155897499282,
+      "optimal ann. return": 0.03487070970600903,
+      "+/-2 sd ann. return": 0.02616649301855123
+    },
+    "EWMA 60 d, stop 3 sd": {
+      "optimal Sharpe": 0.3082101917241667,
+      "+/-2 sd Sharpe": 0.8449683811893317,
+      "optimal ann. return": 0.012548925542258393,
+      "+/-2 sd ann. return": 0.03279779777479108
+    },
+    "EWMA 60 d, stop none": {
+      "optimal Sharpe": 0.740875957471336,
+      "+/-2 sd Sharpe": 0.8449683811893317,
+      "optimal ann. return": 0.03510177674724524,
+      "+/-2 sd ann. return": 0.03279779777479108
+    },
+    "EWMA 120 d, stop 3 sd": {
+      "optimal Sharpe": 0.24557426639381907,
+      "+/-2 sd Sharpe": 0.837072883508401,
+      "optimal ann. return": 0.010114472396890672,
+      "+/-2 sd ann. return": 0.033620172670580484
+    },
+    "EWMA 120 d, stop none": {
+      "optimal Sharpe": 0.8013524135841394,
+      "+/-2 sd Sharpe": 0.837072883508401,
+      "optimal ann. return": 0.03962039435204745,
+      "+/-2 sd ann. return": 0.033620172670580484
+    }
+  },
+  "pairs_sensitivity": {
+    "r = 0.05": {
+      "optimal Sharpe": 0.7278980607186951,
+      "trades": 51.0,
+      "mean entry (sd)": 2.397538461538462,
+      "mean exit (sd)": 2.635076923076923
+    },
+    "r = 0.5": {
+      "optimal Sharpe": 0.740875957471336,
+      "trades": 78.0,
+      "mean entry (sd)": 1.5963076923076924,
+      "mean exit (sd)": 1.883076923076923
+    },
+    "r = 2.0": {
+      "optimal Sharpe": 0.8099529893501016,
+      "trades": 111.0,
+      "mean entry (sd)": 1.0799999999999998,
+      "mean exit (sd)": 1.388307692307692
+    },
+    "r = 8.0": {
+      "optimal Sharpe": 0.9028424015176637,
+      "trades": 151.0,
+      "mean entry (sd)": 0.6141538461538462,
+      "mean exit (sd)": 0.9033846153846156
+    },
+    "cost 0 bp": {
+      "optimal Sharpe": 0.7993048122616252,
+      "+/-2 sd Sharpe": 0.9286543885766311
+    },
+    "cost 20 bp": {
+      "optimal Sharpe": 0.6878788811189486,
+      "+/-2 sd Sharpe": 0.7604050289917759
+    },
+    "cost 30 bp": {
+      "optimal Sharpe": 0.6403413826768387,
+      "+/-2 sd Sharpe": 0.6750937649466157
+    }
+  },
+  "pairs_top": [
+    {
+      "pair": "TCS/INFY",
+      "windows": 6.0,
+      "half_life": 12.827563003197586,
+      "hedge": 0.8123168448908962
+    },
+    {
+      "pair": "TCS/HCLTECH",
+      "windows": 5.0,
+      "half_life": 11.971212310691996,
+      "hedge": 0.6401725571277117
+    },
+    {
+      "pair": "HEROMOTOCO/EICHERMOT",
+      "windows": 5.0,
+      "half_life": 10.716518947132636,
+      "hedge": 0.6331899188177862
+    },
+    {
+      "pair": "HDFCBANK/AXISBANK",
+      "windows": 4.0,
+      "half_life": 11.86513483293567,
+      "hedge": 0.5330438297165219
+    },
+    {
+      "pair": "MARUTI/M&M",
+      "windows": 4.0,
+      "half_life": 14.61471131144378,
+      "hedge": 0.40823960138208837
+    },
+    {
+      "pair": "HCLTECH/TECHM",
+      "windows": 4.0,
+      "half_life": 14.138563321504385,
+      "hedge": 0.3243568333787566
+    },
+    {
+      "pair": "HINDUNILVR/NESTLEIND",
+      "windows": 4.0,
+      "half_life": 9.113983668061156,
+      "hedge": 0.5959301453086694
+    },
+    {
+      "pair": "ICICIBANK/SBIN",
+      "windows": 3.0,
+      "half_life": 15.26192823165682,
+      "hedge": 0.7614777195346255
+    }
+  ],
+  "runtime_seconds": 435.2
+}

@@ -1,0 +1,851 @@
+% Study guide for the project. Build with:  python scripts/build_guide.py
+% Numbers and tables come from generated/*.tex, written from reports/results.json.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage[shortlabels]{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black]{hyperref}
+
+\graphicspath{{../../reports/figures/}}
+\input{generated/numbers.tex}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\tabcolsep}{5pt}
+\setlist{itemsep=0.25em,topsep=0.3em}
+\captionsetup[table]{position=top,skip=4pt}
+
+\definecolor{intuit}{HTML}{257DE0}
+\definecolor{codec}{HTML}{666666}
+\definecolor{found}{HTML}{008A17}
+\definecolor{askc}{HTML}{F47230}
+
+\newtcolorbox{intuition}{breakable,enhanced,colback=intuit!5,colframe=intuit,boxrule=0pt,leftrule=3pt,arc=0pt,
+  title={Intuition},fonttitle=\bfseries\small,coltitle=intuit!80!black,colbacktitle=intuit!5,attach title to upper={\ }}
+\newtcolorbox{incode}{breakable,enhanced,halign=flush left,colback=codec!6,colframe=codec,boxrule=0pt,leftrule=3pt,arc=0pt,
+  title={In the code},fonttitle=\bfseries\small,coltitle=codec!80!black,colbacktitle=codec!6,attach title to upper={\ }}
+\newtcolorbox{finding}{breakable,enhanced,colback=found!5,colframe=found,boxrule=0pt,leftrule=3pt,arc=0pt,
+  title={What we found},fonttitle=\bfseries\small,coltitle=found!80!black,colbacktitle=found!5,attach title to upper={\ }}
+\newtcolorbox{checkq}{breakable,enhanced,colback=askc!5,colframe=askc,boxrule=0pt,leftrule=3pt,arc=0pt,
+  title={Check yourself},fonttitle=\bfseries\small,coltitle=askc!80!black,colbacktitle=askc!5,attach title to upper={\ }}
+
+% A generated table with its caption and notes, kept on one page.
+\newcommand{\gentable}[2]{\par\medskip\noindent
+  \begin{minipage}{\linewidth}\centering\small\captionof{table}{#1}\input{generated/#2.tex}\end{minipage}\par\medskip}
+% Tighter table of contents, so it fits on one page.
+\makeatletter
+\patchcmd{\l@section}{1.0em}{0.45em}{}{}
+\makeatother
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\ans}[1]{\par\textit{Answer.} #1}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Study guide: stochastic models \& optimal stopping}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\LARGE\bfseries Stochastic Models \& Optimal Stopping\\[0.3em] on Indian Equities\par}
+\vspace{0.8cm}
+{\Large Study guide and companion to the code\par}
+\vspace{1.5cm}
+\begin{minipage}{0.8\textwidth}
+\centering
+This guide explains every idea used in the project, from the stochastic-process basics up to
+the optimal stopping solvers, and what the data said. Every number in it is read from
+\code{reports/results.json} each time the guide is built, so it stays in step with the code.
+\end{minipage}
+\vfill
+{\small Built \BuildDate{} from \GitCommitNote.\par
+Data: \DataSeries{} NSE series, \DataStart{} to \DataEnd{} (\DataDays{} trading days).\par}
+\end{titlepage}
+
+{\small\tableofcontents}
+\bigskip
+
+%======================================================================
+\section{How to use this guide}
+
+The project fits stochastic processes to real Indian stock prices, checks them honestly on data they
+have not seen, and uses them to make \emph{stopping} decisions: when to enter and leave a trade, when
+to exercise an option, how likely a price is to touch a level.
+
+Each topic below follows the same pattern:
+\begin{itemize}
+  \item \textbf{Intuition}: the idea in plain words.
+  \item \textbf{The maths}: definitions and the key equations, with short derivations.
+  \item \textbf{In the code}: which file and function implement it, so you can read along.
+  \item \textbf{What we found}: the results on NSE data, pulled from the latest run.
+  \item \textbf{Check yourself}: questions you should be able to answer without notes, with short answers.
+\end{itemize}
+
+\textbf{Keeping it current.} After any change to the code, run these three commands from the project folder:
+\begin{enumerate}
+  \item \code{python -m pytest -q}\\ runs the tests; all must pass;
+  \item \code{python scripts/run_all.py}\\ reruns every experiment (several minutes) and rewrites the figures,
+  \code{reports/RESULTS.md} and \code{reports/results.json};
+  \item \code{python scripts/build_guide.py}\\ rebuilds this PDF with the new numbers and warns about any layout problem.
+\end{enumerate}
+The prose is in \code{docs/guide/guide.tex}; if a change alters a conclusion, update the text and add a line
+to the change log (Section~\ref{sec:changelog}).
+
+\textbf{If you are short on time}, read Sections~\ref{sec:bigpicture}, \ref{sec:bug}, \ref{sec:stopping} and
+\ref{sec:pairs}, then the question bank in Section~\ref{sec:questions}.
+
+%======================================================================
+\section{The big picture}\label{sec:bigpicture}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.0cm and 0.45cm,
+  box/.style={draw=gray!55, rounded corners=3pt, fill=#1, align=center, minimum height=1.75cm, text width=4.1cm, font=\small},
+  arr/.style={-{Stealth[length=2.4mm]}, gray!70, thick}]
+\node[box=blue!7] (data) {\textbf{1. Data}\\ \DataSeries{} NSE series,\\ daily, 2015--2026};
+\node[box=blue!7, right=of data] (models) {\textbf{2. Models}\\ GBM, Merton, GARCH,\\ regimes, OU};
+\node[box=blue!7, right=of models] (valid) {\textbf{3. Validation}\\ forecast scores,\\ VaR backtests};
+\node[box=orange!10, below=of data] (hit) {\textbf{4. First passage}\\ will the price touch\\ a level by time $T$?};
+\node[box=orange!10, below=of models] (stop) {\textbf{5. Optimal stopping}\\ Bellman equation,\\ American options};
+\node[box=orange!10, below=of valid] (pairs) {\textbf{6. Pairs trading}\\ walk-forward test,\\ net of costs};
+\draw[arr] (data) -- (models);
+\draw[arr] (models) -- (valid);
+\draw[arr] (models.south) -- (stop.north);
+\draw[arr] (models.south) ++(0,-0.5) -| (hit.north);
+\draw[arr] (models.south) ++(0,-0.5) -| (pairs.north);
+\end{tikzpicture}
+\caption{The pipeline. Top row: describe and test the randomness. Bottom row: use it to make decisions.}
+\end{figure}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.2cm}X}
+\toprule
+\textbf{Course topic} & \textbf{Where it appears in the project} \\
+\midrule
+Brownian motion, It\^o's lemma & GBM model of prices; first-passage (hitting) probabilities \\
+Poisson and compound Poisson processes & Merton jump-diffusion \\
+Markov chains & Hidden Markov regime model; the Markov-chain approximation of the OU process; the Christoffersen VaR test \\
+Martingales and stopping times & Optional stopping (what the 2024 report used) vs optimal stopping (what we now solve) \\
+Diffusions / SDEs & GBM and the Ornstein--Uhlenbeck (OU) mean-reverting process \\
+Dynamic programming & Bellman equation for entry/exit; binomial tree and Longstaff--Schwartz for American options \\
+Statistical inference & Maximum likelihood, EM algorithm, likelihood-ratio tests, bootstrap \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%======================================================================
+\section{Toolkit refreshers}\label{sec:toolkit}
+
+\subsection{Prices, returns and log returns}
+If $S_t$ is the closing price on day $t$, the \emph{simple return} is $R_t = S_t/S_{t-1}-1$ and the
+\emph{log return} is $r_t = \log(S_t/S_{t-1})$. Log returns add up over time:
+$\log(S_T/S_0) = \sum_{t=1}^T r_t$, which is why models are written for them.
+To \emph{annualise} with 252 trading days a year: mean $\times 252$, standard deviation $\times\sqrt{252}$
+(variances add over independent days, so standard deviations grow like $\sqrt{t}$).
+
+\subsection{Brownian motion}
+A standard Brownian motion $W_t$ starts at $0$, has independent increments, $W_t-W_s\sim N(0,t-s)$, and continuous paths.
+Its typical size after time $t$ is $\sqrt{t}$, not $t$: this is the source of every $\sqrt{t}$ in finance.
+
+\subsection{It\^o's lemma, heuristically}
+For a smooth function $f$, Taylor's theorem to second order with the rule $(\dd W_t)^2=\dd t$ gives
+\[
+\dd f(X_t) = f'(X_t)\dd X_t + \tfrac12 f''(X_t)(\dd X_t)^2 .
+\]
+Applied to $f(S)=\log S$ with $\dd S = \mu S\dd t + \sigma S\dd W$:
+\[
+\dd \log S_t = \left(\mu - \tfrac12\sigma^2\right)\dd t + \sigma \dd W_t .
+\]
+The $-\tfrac12\sigma^2$ is the \emph{volatility drag}: the median price grows at $\mu-\tfrac12\sigma^2$ even though the mean grows at $\mu$.
+
+\subsection{Markov chains}
+A chain on states $\{1,\dots,K\}$ with transition matrix $P_{ij}=\Prob(S_{t+1}=j\mid S_t=i)$.
+The stationary distribution solves $\pi = \pi P$ (long-run share of time in each state). The time spent in state $k$
+before leaving is geometric with mean $1/(1-P_{kk})$.
+
+\subsection{Martingales and stopping times}
+$M_t$ is a martingale if $\E[M_{t+1}\mid\mathcal F_t]=M_t$: a fair game. A stopping time $\tau$ is a random time
+whose occurrence you can decide from information up to now (``sell when the price first hits 100'' is one;
+``sell at the year's high'' is not).
+\begin{itemize}
+  \item \textbf{Optional stopping theorem}: for a martingale and a bounded stopping time, $\E[M_\tau]=\E[M_0]$. You cannot beat a fair game by choosing when to stop.
+  \item \textbf{Optimal stopping}: choose $\tau$ to maximise $\E[e^{-r\tau}g(X_\tau)]$. This is only interesting when $X$ is \emph{not} a martingale (for example, when it mean-reverts).
+\end{itemize}
+
+\subsection{Maximum likelihood and model comparison}
+Given data $x_1,\dots,x_n$ and a model with density $p_\theta$, the MLE maximises the log-likelihood
+$\ell(\theta)=\sum_t \log p_\theta(x_t\mid x_{1:t-1})$. Adding parameters can only raise the in-sample likelihood,
+so we penalise: $\mathrm{AIC}=2k-2\ell$, $\mathrm{BIC}=k\log n-2\ell$ (lower is better), and, more convincingly,
+we score models on data they were not fitted to (Section~\ref{sec:oos}).
+
+%======================================================================
+\section{The 2024 bug and what it taught us}\label{sec:bug}
+
+NSE's ``Quote-Equity'' CSV files list the \emph{newest} day first. The 2024 notebooks never sorted the rows, so
+every series ran backwards in time.
+
+\begin{center}
+\small
+\begin{tabular}{lrr}
+\toprule
+HAL, Nov 2023 to Nov 2024 & 2024 notebooks & Corrected \\
+\midrule
+``Current'' price & \LegPriceUsed{} (actually 28 Nov 2023) & \LegPriceLatest{} (26 Nov 2024) \\
+Annualised mean log return & \LegDriftBug & \LegDriftFix \\
+P(touch +9.3\% within $\approx$25 sessions) & \LegPHitReport & \LegPHitDrift \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{intuition}
+Reversing time turns every log return $r_t$ into $-r_{n+1-t}$. The average flips sign and the spread stays the same,
+so the volatility looked right while the drift had the wrong sign. That is why the error went unnoticed.
+\end{intuition}
+
+Three conceptual problems sat on top of the bug:
+\begin{enumerate}
+  \item The hitting formula $2\Prob(Z>|a|/\sqrt t)$ holds only for a driftless Brownian motion with unit volatility (Section~\ref{sec:fp} derives the correct one).
+  \item $\E[X_T]=\E[X_0]$ is the \emph{optional} stopping theorem: nothing was being optimised.
+  \item The LSTM was trained and evaluated on the same days, so its ``accuracy'' was memorisation.
+\end{enumerate}
+
+\begin{finding}
+With the correct order, the GBM probability of the +9.3\% move is \LegPHitDrift{} using the year's drift and
+\LegPHitZero{} with zero drift. The barrier (\LegBarrier) \LegRealized{} touched in the following 25 sessions.
+One case proves nothing, which is why Section~\ref{sec:fp} tests thousands of such forecasts.
+\end{finding}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{01_hal_fan.png}
+\caption{GBM fitted on two years to 26 Nov 2024 (trailing drift \FanDrift{} a year) projects a fan of outcomes. The realised
+path stayed inside the 90\% band on \FanInside{} of days but ended near its bottom edge.}
+\end{figure}
+
+\begin{incode}
+\code{src/stochfin/data.py}: \code{load_nse_quote_csv} sorts and asserts increasing dates; \code{clean_prices}
+sorts, removes duplicates and forward-fills gaps of at most 5 days. Test: \code{tests/test_data.py}.
+\end{incode}
+
+%======================================================================
+\section{Models of daily returns}\label{sec:models}
+
+\subsection{Geometric Brownian motion (GBM)}
+\[
+\dd S_t = \mu S_t\dd t+\sigma S_t\dd W_t
+\quad\Longrightarrow\quad
+S_t = S_0\exp\!\Big(\big(\mu-\tfrac12\sigma^2\big)t+\sigma W_t\Big).
+\]
+Daily log returns are independent $N\big((\mu-\tfrac12\sigma^2)\Delta,\ \sigma^2\Delta\big)$ with $\Delta=1/252$,
+so the MLE is closed form: the sample mean and variance of $r_t$, rescaled.
+
+\begin{intuition}
+Volatility is easy to estimate and drift is not. The standard error of the drift is about
+$\sigma/\sqrt{T_{\text{years}}}$: it depends on the calendar span, not on how many observations you have.
+The standard error of $\hat\sigma$ is about $\sigma/\sqrt{2n}$ and shrinks with every extra day.
+\end{intuition}
+
+\begin{finding}
+NIFTY 50: $\hat\mu=\NfMu$ a year with standard error \NfMuSE{} after almost 12 years, a 95\% interval of
+\NfMuLo{} to \NfMuHi. Twelve years pin down the sign of the drift but hardly its size. With only two years of
+data the standard error would be about \NfMuSETwo, comparable to the drift itself, which is why a two-year
+trailing drift is mostly noise (Section~\ref{sec:fp} confirms it). $\hat\sigma=\NfSigma$.
+Excess kurtosis (0 for a normal distribution) ranges from \KurtMin{} to \KurtMax{} across the five series:
+returns have far fatter tails than GBM allows.
+\end{finding}
+
+\subsection{Merton jump-diffusion}
+A \textbf{Poisson process} $N_t$ counts events arriving at rate $\lambda$: $\Prob(N_t=n)=e^{-\lambda t}(\lambda t)^n/n!$,
+with independent exponential gaps between events. A \textbf{compound Poisson process} adds a random jump $Y_i$ at each event.
+Merton's model adds such jumps to the log price:
+\[
+\dd\log S_t = \alpha\dd t + \sigma\dd W_t + \dd J_t,\qquad J_t=\sum_{i\le N_t} Y_i,\quad Y_i\sim N(\mu_J,\sigma_J^2).
+\]
+Conditioning on the number of jumps in a day gives a Poisson mixture of normals, which we maximise numerically:
+\[
+p(r)=\sum_{n=0}^{\infty} e^{-\lambda\Delta}\frac{(\lambda\Delta)^n}{n!}\,
+\phi\!\left(r;\ \alpha\Delta+n\mu_J,\ \sigma^2\Delta+n\sigma_J^2\right).
+\]
+
+\begin{finding}
+For \NBound{} of the \NAssets{} series the estimated jump rate runs to the optimiser's upper bound (one jump every four days).
+The likelihood is telling us that daily returns look like a \emph{continuous mixture of volatilities} rather than rare
+jumps: fat tails come mostly from volatility that changes over time, which is what GARCH models. Forcing jumps to be
+large did not help (the rate just moved to the new bound and the fit got worse).
+\end{finding}
+
+\subsection{GARCH(1,1) with Student-\texorpdfstring{$t$}{t} shocks}
+\[
+r_t=\mu+\sqrt{h_t}\,z_t,\qquad h_t=\omega+\alpha(r_{t-1}-\mu)^2+\beta h_{t-1},\qquad z_t\sim t_\nu\ \text{(unit variance)}.
+\]
+Yesterday's surprise raises today's variance (the $\alpha$ term), and variance is sticky (the $\beta$ term).
+\begin{itemize}
+  \item Persistence $\alpha+\beta<1$; long-run variance $\bar h=\omega/(1-\alpha-\beta)$.
+  \item $k$-step forecast: $\E[h_{t+k}] = \bar h + (\alpha+\beta)^{k-1}(h_{t+1}-\bar h)$, so a shock decays with half-life $\log(1/2)/\log(\alpha+\beta)$ days.
+  \item The Student-$t$ shock adds fat tails on top of the changing variance; $\nu\to\infty$ gives back the normal.
+\end{itemize}
+
+\begin{finding}
+NIFTY: persistence \NfPersist, so volatility shocks have a half-life of about \NfHalfLife{} trading days; $\nu=\NfTdof$.
+\end{finding}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{03_garch_vol.png}
+\caption{GARCH one-step-ahead volatility tracks realised volatility, including the March 2020 spike.}
+\end{figure}
+
+\subsection{Markov regime switching (hidden Markov model)}
+A hidden Markov chain $S_t\in\{\text{calm},\text{turbulent}\}$ with transition matrix $P$ chooses the distribution
+of each day's return: $r_t\mid S_t=k\sim N(m_k,s_k^2)$. We never see $S_t$; we infer it.
+
+\textbf{Forward filter} (uses only the past). Let $\alpha_t(k)=\Prob(S_t=k\mid r_{1:t})$ and $b_t(k)=\phi(r_t;m_k,s_k)$. Then
+\[
+\alpha_t \propto (\alpha_{t-1}P)\odot b_t,\qquad c_t=\textstyle\sum_k [(\alpha_{t-1}P)\odot b_t]_k=p(r_t\mid r_{1:t-1}),
+\]
+and the log-likelihood is $\sum_t\log c_t$. Read it as: predict the regime with the chain, then update with how well each regime explains today's return.
+
+\textbf{Backward pass and smoothing} (uses all data): $\beta_t = P\,(b_{t+1}\odot\beta_{t+1})/c_{t+1}$ and
+$\gamma_t\propto\alpha_t\odot\beta_t=\Prob(S_t=\cdot\mid r_{1:n})$.
+
+\textbf{EM (Baum--Welch)}: alternate between computing $\gamma_t$ and the expected transitions
+$\xi_t(i,j)$ (E-step), and re-estimating $P_{ij}\propto\sum_t\xi_t(i,j)$, means and variances as $\gamma$-weighted
+averages (M-step). Each round never lowers the likelihood.
+
+\begin{finding}
+NIFTY has a calm regime (vol \NfCalmVol) and a turbulent one (vol \NfTurbVol). $P(\text{stay calm})=\NfPcc$ and
+$P(\text{stay turbulent})=\NfPtt$, i.e.\ mean spells of \NfCalmSpell{} and \NfTurbSpell{} trading days; about \NfTimeTurb{} of
+days are turbulent. The forward filter switched to turbulent on \CovidDate, the first large COVID sell-off day.
+\textbf{Caveat}: those parameters were fitted on the full sample, which includes 2020. For single stocks the
+``regimes'' switch every few days, so they act as a fat-tail device rather than as economic regimes.
+\end{finding}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{02_regimes.png}
+\caption{Shading: smoothed probability of the turbulent regime (uses all data). Lower panel: real-time filter.}
+\end{figure}
+
+\subsection{Ornstein--Uhlenbeck (mean reversion)}
+\[
+\dd X_t=\theta(\mu-X_t)\dd t+\sigma\dd W_t .
+\]
+$X$ is pulled towards $\mu$ at speed $\theta$. The exact one-day transition is Gaussian:
+\[
+X_{t+\Delta}=\mu+(X_t-\mu)e^{-\theta\Delta}+\varepsilon,\qquad
+\varepsilon\sim N\!\Big(0,\ \tfrac{\sigma^2}{2\theta}\big(1-e^{-2\theta\Delta}\big)\Big),
+\]
+an AR(1) with coefficient $b=e^{-\theta\Delta}$, so the MLE is ordinary least squares of $X_{t+1}$ on $X_t$.
+Half-life $=\log2/\theta$; stationary distribution $N(\mu,\sigma^2/2\theta)$. We use OU for the spread between two related stocks (Section~\ref{sec:pairs}).
+
+\subsection{How the models compare}
+\gentable{Parameters fitted on the full sample (annualised where it applies).}{tab_fits}
+\gentable{In-sample fit: BIC of each model minus that of GBM.}{tab_bic}
+
+\begin{incode}
+\code{src/stochfin/models/}: \code{gbm.py} (\code{GBM.fit}, \code{simulate_gbm}), \code{merton.py}, \code{garch.py}
+(variance recursion vectorised with \code{scipy.signal.lfilter}), \code{regime.py} (\code{_forward}, \code{_backward},
+\code{RegimeSwitching.fit}), \code{ou.py}. Each model has \code{fit}, \code{predictive} and a simulator.
+Tests in \code{tests/test_models.py} simulate each model with known parameters and check the estimator recovers them.
+\end{incode}
+
+\begin{checkq}
+\textbf{Q1.} Why can a model with more parameters never have a lower in-sample likelihood, and how do BIC and out-of-sample testing deal with that?
+\ans{The bigger model contains the smaller one, so the optimiser can always reproduce the smaller fit. BIC charges $\log n$ per parameter; out-of-sample scoring rewards only structure that generalises.}
+
+\textbf{Q2.} What is the difference between the filtered and the smoothed regime probabilities, and which one could you trade on?
+\ans{Filtered uses returns up to today; smoothed also uses later returns. Only the filtered one is available in real time.}
+
+\textbf{Q3.} NIFTY's GARCH persistence is $\alpha+\beta=\NfPersistFull$. Roughly how long until half of a volatility shock is gone?
+\ans{$\log 0.5/\log(\NfPersistFull)\approx\NfHalfLife$ trading days, about a month.}
+\end{checkq}
+
+%======================================================================
+\section{Testing models out of sample}\label{sec:oos}
+
+\begin{intuition}
+A model is only useful if it describes data it has not seen. Every year we refit each model on all data up to that
+point (an \emph{expanding window}) and use it, with parameters frozen, to forecast each of the next 252 days, one day
+ahead. The first four years are used only for fitting.
+\end{intuition}
+
+\subsection{Log score and the Diebold--Mariano test}
+Each model gives a predictive density $p_{t\mid t-1}$ for tomorrow. Its \emph{log score} is the average of
+$\log p_{t\mid t-1}(r_t)$ over the test days, where $r_t$ is what actually happened. This is a \emph{proper scoring rule}:
+it is maximised in expectation by reporting your true beliefs, so it cannot be gamed. A difference of $d$ nats per day
+means the better model assigned on average $e^{d}$ times more density to what happened.
+
+To check a difference is not luck, the Diebold--Mariano test takes $d_t=\text{score}_A(t)-\text{score}_B(t)$ and
+computes $\bar d/\sqrt{\widehat{\mathrm{LRV}}/n}$, with a Newey--West long-run variance because the $d_t$ are autocorrelated.
+It is approximately $N(0,1)$ under equal accuracy.
+
+\gentable{Out-of-sample log score relative to GBM (higher is better).}{tab_oos_score}
+
+\subsection{Value-at-Risk backtests}
+The 1\% VaR is the return level that should be breached on only 1\% of days. If the model is right, the violation
+indicators $I_t=\mathbf 1\{r_t<\mathrm{VaR}_t\}$ are independent Bernoulli(0.01).
+\begin{itemize}
+  \item \textbf{Kupiec} tests the \emph{rate}: with $x$ violations in $n$ days and $\hat\pi=x/n$,
+  $\mathrm{LR}=-2\big[\log\big((1-\alpha)^{n-x}\alpha^x\big)-\log\big((1-\hat\pi)^{n-x}\hat\pi^x\big)\big]\sim\chi^2_1$.
+  \item \textbf{Christoffersen} tests \emph{independence}: treat $I_t$ as a two-state Markov chain and test whether
+  $\Prob(I_t=1\mid I_{t-1}=1)=\Prob(I_t=1\mid I_{t-1}=0)$. Clustered violations (a bad model in a crisis) fail it.
+  Adding the two statistics gives a $\chi^2_2$ test of conditional coverage.
+  \item \textbf{PIT}: if $F_t$ is the predictive CDF, $u_t=F_t(r_t)$ should be uniform on $[0,1]$.
+\end{itemize}
+
+\gentable{Out-of-sample 1\% Value-at-Risk: how often it was breached.}{tab_oos_var}
+
+\begin{finding}
+\begin{itemize}
+  \item GARCH-$t$ has the best log score on every series (NIFTY: \NfScoreGarch{} millinats a day over GBM).
+  \item GBM's 1\% VaR was breached on \NfVarGBM{} of NIFTY days, about twice the target: constant volatility cannot react to a crisis.
+  \item Merton's NIFTY breach rate is almost exactly right (\NfVarMerton, Kupiec $p\NfMertonKupP$), yet the model is rejected
+  because its breaches come in clusters (independence $p\NfMertonIndP$). This is the case the Christoffersen test exists for.
+  \item GARCH-$t$ removes the clustering (independence $p\NfGarchIndP$) but still has slightly too many breaches
+  (\NfVarGarch, Kupiec $p\NfGarchKupP$). NIFTY's daily returns are negatively skewed, and a symmetric Student-$t$ cannot
+  give falls a heavier tail than rises; a skewed-$t$ is the natural next step.
+\end{itemize}
+\end{finding}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{04_var_backtest.png}
+\caption{Out-of-sample 1\% VaR. GBM's line barely moves; GARCH widens within days in March 2020.}
+\end{figure}
+
+\begin{incode}
+\code{src/stochfin/validation.py}: \code{rolling_oos} (refit loop), \code{summarize_oos}, \code{kupiec_pof},
+\code{christoffersen_independence}, \code{diebold_mariano}. Each model's \code{predictive(returns, start)} returns a
+distribution that conditions only on earlier data. \code{tests/test_models.py} checks the GARCH and HMM filters have no look-ahead.
+\end{incode}
+
+\begin{checkq}
+\textbf{Q4.} A VaR model has exactly 1\% violations but they all happen in March 2020. Which test catches it?
+\ans{Christoffersen's independence test: violations follow each other far more often than chance allows. Kupiec only looks at the rate and would pass it.}
+
+\textbf{Q5.} Why use a proper scoring rule rather than, say, the hit rate of a direction forecast?
+\ans{A proper rule rewards the whole predictive distribution and cannot be improved by misreporting; hit rates ignore confidence and tails.}
+\end{checkq}
+
+%======================================================================
+\section{First-passage probabilities}\label{sec:fp}
+
+\textbf{Question:} what is the probability that a price touches a level $B$ at some time before $T$?
+
+\subsection{Reflection principle (no drift)}
+For a standard Brownian motion and $b>0$, let $M_T=\max_{s\le T}W_s$. Reflect every path at the moment it first hits $b$:
+the reflected path is equally likely, and it ends above $b$ exactly when the original ends below. Hence
+\[
+\Prob(M_T\ge b)=\Prob(W_T\ge b)+\Prob(M_T\ge b,\ W_T<b)=2\,\Prob(W_T\ge b)=2\,\Phi\!\left(-\tfrac{b}{\sqrt T}\right).
+\]
+This is the formula the 2024 report used. It assumes no drift and unit volatility.
+
+\subsection{With drift: the GBM formula}
+For the log price $X_t=\log(S_t/S_0)=\nu t+\sigma W_t$ with $\nu=\mu-\tfrac12\sigma^2$ and barrier $b=\log(B/S_0)>0$,
+a change of measure (Girsanov) removes the drift at the cost of a likelihood factor, and the reflection argument then gives
+\[
+\Prob(\tau_b\le T)=\Phi\!\left(\frac{-b+\nu T}{\sigma\sqrt T}\right)+e^{2\nu b/\sigma^2}\,\Phi\!\left(\frac{-b-\nu T}{\sigma\sqrt T}\right).
+\]
+Sanity checks: $\nu=0$ gives back $2\Phi(-b/\sigma\sqrt T)$; $T\to0$ gives $0$; a lower barrier follows by applying the same formula to $-X$.
+
+\subsection{Daily closes and the Brownian bridge}
+We only see daily closes, and a path can cross the barrier and come back between two closes. Two tools handle this:
+\begin{itemize}
+  \item \textbf{Broadie--Glasserman--Kou correction}: to get the probability of touching on \emph{daily closes}, shift the barrier away by the factor $e^{0.5826\,\sigma\sqrt\Delta}$ and use the continuous formula.
+  \item \textbf{Brownian-bridge Monte Carlo}: given two simulated closes $x<b$ and $y<b$, the path between them crossed $b$ with probability $\exp\{-2(b-x)(b-y)/(\sigma^2\Delta)\}$. Adding this to the simulation makes it exact for continuous monitoring, which is how the tests check the closed form.
+\end{itemize}
+
+\subsection{Are the probabilities calibrated on real prices?}
+For each of the \DataSeries{} series, every fifth trading day, we forecast the probability of touching $+10\%$ (and $-10\%$)
+within 63 trading days, using only the previous two years, and record what happened: \HitN{} forecasts per barrier.
+
+Two scores, both proper: the \textbf{Brier score} $\frac1n\sum(p_i-y_i)^2$ and the \textbf{log loss}
+$-\frac1n\sum[y_i\log p_i+(1-y_i)\log(1-p_i)]$. Windows that start five days apart overlap, so outcomes are correlated;
+confidence intervals therefore come from a \textbf{moving-block bootstrap}, resampling blocks of consecutive dates.
+
+\gentable{Forecasts of touching +10\% within 63 trading days.}{tab_hit_up}
+\gentable{Forecasts of touching $-10$\% within 63 trading days.}{tab_hit_down}
+
+\begin{finding}
+\begin{itemize}
+  \item \textbf{Zero drift is biased}: it forecasts \HitUpZeroMean{} for upside touches (realised \HitUpRealized) and
+  \HitDownZeroMean{} for downside ones (realised \HitDownRealized). Stocks do drift up on average.
+  \item \textbf{But extrapolating a two-year trailing drift does not help.} On the upside its Brier score is worse than
+  zero drift by \HitUpTrailDB{} (95\% CI \HitUpTrailLo{} to \HitUpTrailHi, borderline): the drift estimate is mostly
+  noise (Section~\ref{sec:models}).
+  \item A drift estimated from \emph{all} past data removes most of the bias, but its Brier differences from zero drift are not significant.
+  \item \textbf{GARCH helps on the downside}: \HitDownGarchDB{} Brier versus zero drift (95\% CI \HitDownGarchLo{} to
+  \HitDownGarchHi), the only significant improvement. A plausible reason: after a volatility spike, GBM carries the
+  high trailing volatility forward, while GARCH lets it decay.
+\end{itemize}
+\end{finding}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{05_hitting_calibration.png}
+\caption{Reliability diagram: points on the diagonal are perfectly calibrated forecasts.}
+\end{figure}
+
+\begin{incode}
+\code{src/stochfin/stopping/first_passage.py}: \code{hit_probability} (closed form, optional BGK shift),
+\code{mc_hit_probability} (bridge Monte Carlo), \code{realized_hits}. Calibration study: \code{section_hitting} in
+\code{scripts/run_all.py}. Tests: \code{tests/test_stopping.py}.
+\end{incode}
+
+\begin{checkq}
+\textbf{Q6.} Why is the probability of touching a barrier on daily closes lower than with continuous monitoring?
+\ans{Some paths cross and come back between two closes; continuous monitoring counts them, daily closes do not.}
+
+\textbf{Q7.} Why a block bootstrap and not an ordinary one?
+\ans{Forecasts made five days apart share most of their 63-day window, so outcomes are strongly dependent; resampling single forecasts would make the intervals far too narrow.}
+\end{checkq}
+
+%======================================================================
+\section{Optimal stopping}\label{sec:stopping}
+
+\begin{intuition}
+At every moment you choose between \emph{stopping} (collecting a reward $g(x)$ now) and \emph{waiting} (keeping the
+option to stop later, worth the discounted expected value of tomorrow's choice). The value function is the better of the two,
+and you stop exactly where waiting is no longer worth more.
+\end{intuition}
+
+\subsection{The Bellman equation}
+With a Markov state $X$, discount factor $\beta=e^{-r\Delta}$ and reward $g$:
+\[
+V(x)=\max\Big\{\,g(x),\ \beta\,\E\big[V(X_{t+1})\mid X_t=x\big]\Big\}.
+\]
+The \emph{stopping region} is $\{x: V(x)=g(x)\}$; elsewhere you continue. On a finite state space with transition matrix $P$
+this reads $V=\max(g,\beta PV)$.
+
+\textbf{Solving it.} Value iteration repeats $V\leftarrow\max(g,\beta PV)$ and converges at rate $\beta$. With daily steps
+$\beta=e^{-0.5/252}\approx0.998$, so it would need thousands of sweeps. \textbf{Policy iteration} instead fixes a stopping set $S$,
+solves the linear system $(I-\beta P_{CC})V_C=\beta P_{CS}g_S$ on the continuation set $C$, updates
+$S=\{x: g(x)\ge\beta (PV)(x)\}$, and repeats. It finishes in a handful of steps; a test checks it matches value iteration.
+
+\subsection{From a diffusion to a Markov chain}
+To apply this to the OU spread we cut the real line into $N$ cells around grid points $x_i$ and compute
+\[
+P_{ij}=\Phi\!\left(\frac{e_{j+1}-m_i}{s}\right)-\Phi\!\left(\frac{e_j-m_i}{s}\right),\qquad
+m_i=\mu+(x_i-\mu)e^{-\theta\Delta},\quad s^2=\tfrac{\sigma^2}{2\theta}\big(1-e^{-2\theta\Delta}\big),
+\]
+where $e_j$ are the cell edges (the outermost cells absorb the tails). This uses the \emph{exact} OU transition, so the only
+approximation is the grid and the time step.
+
+\subsection{Pairs trading as two stopping problems (Leung \& Li, 2015)}
+Hold a long position in the spread $X$ and pay a cost $c$ each time you trade:
+\[
+\text{exit: } V(x)=\sup_\tau \E_x\big[e^{-r\tau}(X_\tau-c)\big],\qquad
+\text{entry: } J(x)=\sup_\nu \E_x\big[e^{-r\nu}\big(V(X_\nu)-X_\nu-c\big)\big].
+\]
+You enter when the spread is low enough ($x\le d^*$) and exit when it is high enough ($x\ge b^*$). An optional stop-loss
+forces an exit below a level $L$.
+
+\textbf{Continuous-time check.} Between the thresholds $V$ solves $\mathcal LV=rV$ with the OU generator
+$\mathcal L=\theta(\mu-x)\partial_x+\tfrac12\sigma^2\partial_{xx}$. Its increasing solution is
+$F(x)=\int_0^\infty u^{r/\theta-1}e^{\sqrt{2\theta/\sigma^2}(x-\mu)u-u^2/2}\dd u$ (and $G$, the decreasing one, has $\mu-x$ instead).
+At the optimal boundary the value function must meet the reward (\emph{value matching}) with the same slope (\emph{smooth pasting}):
+\[
+V(b^*)=b^*-c,\quad V'(b^*)=1\ \Longrightarrow\ F(b^*)=(b^*-c)\,F'(b^*).
+\]
+A similar pair of conditions on $G$ gives $d^*$. The Markov-chain solver converges to these thresholds as the time step shrinks:
+
+\gentable{Entry and exit thresholds, in stationary standard deviations of the spread.}{tab_chain}
+
+\begin{finding}
+For the \StopPair{} spread (half-life \StopHL{} days, cost \StopCost{} bp, $r=\StopR$), daily-step thresholds are
+\ChainDailyEntry{} and \ChainDailyExit{} standard deviations; the finest grid gives \ChainFineEntry{} and \ChainFineExit{},
+against \LLEntry{} and \LLExit{} in continuous time. The daily bands are narrower, as they should be: checked only once
+a day, the spread is seen at extreme levels less often than in continuous time (the effect behind the barrier
+correction of Section~\ref{sec:fp}), so it pays to act at less extreme ones.
+\end{finding}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{06_ou_value_functions.png}
+\caption{The value of waiting lies above the reward of acting now, and touches it exactly at the optimal threshold.}
+\end{figure}
+
+\textbf{Why we centre the spread.} With discounting, the reward $e^{-r\tau}X_\tau-X_\nu$ depends on the \emph{level} of $X$,
+not just its changes. For a log-price spread the level is arbitrary (it depends on how the spread was built), and a pairs
+trade only earns $X_{\text{exit}}-X_{\text{entry}}$. So we solve the problem for $Y=X-\mu$. A unit test that demanded
+symmetric long and short bands found this.
+
+\subsection{American options}
+An American put pays $(K-S_t)^+$ whenever you choose to exercise. Its price is an optimal stopping problem under the
+risk-neutral measure (drift $r$).
+\begin{itemize}
+  \item \textbf{Binomial tree (CRR)}: $u=e^{\sigma\sqrt\delta}$, $d=1/u$, $p=(e^{r\delta}-d)/(u-d)$; work backwards with
+  $V=\max\{K-S,\ e^{-r\delta}[pV_u+(1-p)V_d]\}$.
+  \item \textbf{Longstaff--Schwartz (LSM)}: simulate paths, then go backwards in time. At each date, regress the realised discounted
+  cash flows of in-the-money paths on polynomials of $S_t$ to estimate the continuation value, and exercise where the
+  payoff beats it. Evaluating the learned rule on \emph{fresh} paths gives a price that is biased low, because any rule is at best optimal; reusing the training paths would let the rule peek at the future and bias it high.
+\end{itemize}
+
+\gentable{American put prices: lattice against Longstaff--Schwartz (independent evaluation paths).}{tab_lsm}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{07_put_boundary.png}
+\caption{Exercise the NIFTY put when the index falls below the boundary; the boundary rises towards the strike near expiry.}
+\end{figure}
+
+\begin{incode}
+\code{src/stochfin/stopping/ou_optimal.py}: \code{ou_transition_matrix}, \code{solve_optimal_stopping} (policy iteration),
+\code{solve_long_spread}, \code{optimal_bands}, \code{leung_li_thresholds}.
+\code{src/stochfin/stopping/american.py}: \code{binomial_american}, \code{longstaff_schwartz}, \code{black_scholes_put}.
+Tests: policy vs value iteration, convergence to Leung--Li, a Monte Carlo of the optimal policy earning $J(x_0)$, LSM vs lattice.
+\end{incode}
+
+\begin{checkq}
+\textbf{Q8.} What are value matching and smooth pasting, and why does the optimal boundary need both?
+\ans{Value matching: at the boundary, the value equals the reward. Smooth pasting: their slopes also agree. Any other boundary would leave a kink that a slightly different rule could exploit.}
+
+\textbf{Q9.} Why is the European put worth less than the American one, and why is an American call on a non-dividend stock never exercised early?
+\ans{The American holder has every European right plus the option to stop early. For a call, waiting is always worth at least the intrinsic value because $S-Ke^{-r(T-t)}>S-K$.}
+
+\textbf{Q10.} Why evaluate the LSM rule on independent paths?
+\ans{On the training paths the regression has seen the future cash flows, so the rule looks better than it is (high bias). On fresh paths any rule is suboptimal, so the price is a lower bound.}
+\end{checkq}
+
+%======================================================================
+\section{Walk-forward pairs trading}\label{sec:pairs}
+
+\subsection{The idea and cointegration}
+Two stocks in the same business tend to move together. Each price on its own wanders like a random walk, but if some
+combination $\log A_t-h\log B_t$ is \emph{stationary} (it keeps returning to a mean), the stocks are \textbf{cointegrated}.
+Correlation is not enough: two random walks can be highly correlated over a sample and still drift apart forever.
+The \textbf{Engle--Granger} test estimates $h$ by least squares and then tests the residual spread for a unit root, using
+critical values that allow for the estimated $h$.
+
+\subsection{The backtest}
+\begin{itemize}
+  \item \textbf{Formation}: every six months, on the previous two years, test all same-sector pairs among 20 large stocks; keep
+  pairs with cointegration $p<0.05$ and an OU half-life between 2 and 40 days, at most five, each stock used once.
+  \item \textbf{Trading}: the next six months with parameters frozen. A signal at today's close sets the position for tomorrow.
+  Each entry and exit costs 10 bp of the notional traded. Positions are closed at the end of the window.
+  \item \textbf{Rules}: the optimal bands from Section~\ref{sec:stopping}, and the classic rule (enter at $\pm2\sigma$, exit at the mean), trading the \emph{same} pairs.
+  \item \textbf{No look-ahead}: a test shocks future prices and checks that past returns do not change.
+\end{itemize}
+
+\gentable{Walk-forward results, net of costs. ``Pre-specified'' was fixed before seeing any result.}{tab_pairs}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{08_pairs_equity.png}
+\caption{Cumulative net returns. Left: the configuration fixed in advance. Right: after modelling the drifting mean.}
+\end{figure}
+
+\subsection{Diagnosis: why the optimal rule lost}
+With the configuration fixed in advance, the optimal bands earned a Sharpe ratio of \PreOptSharpe{} against \PreZSharpe{}
+for the $\pm2\sigma$ rule, and traded far more often (\PreOptTrades{} trades vs \PreZTrades). A stability check on the \StabN{} selected pair-windows explains it:
+\begin{itemize}
+  \item the mean-reversion \emph{speed} survives out of sample (median ratio of half-lives \StabHL);
+  \item the spread's \emph{level} does not: within six months it moves by a median of \StabShift{} stationary standard deviations (by more than one in \StabShiftShare{} of windows);
+  \item spreads spend \StabBeyond{} of trading days beyond $3\sigma$ of the old mean.
+\end{itemize}
+Bands near $\pm1.5\sigma$ around a stale mean trap positions, and the $3\sigma$ stop-loss locks in the loss just before the spread reverts.
+
+\textbf{Fix}: measure the spread against a causal exponentially weighted mean,
+$m_t=(1-\lambda)x_t+\lambda m_{t-1}$ with $\lambda=2^{-1/h}$ for half-life $h$ days, and fit the OU model to $x_t-m_t$.
+
+\gentable{Ablation: Sharpe ratio by how the spread mean is measured and whether a stop-loss is used.}{tab_ablation}
+\par\medskip\noindent
+\begin{minipage}{\linewidth}\centering\small
+\captionof{table}{Sensitivity of the revised configuration to the discount rate (left) and to costs (right).}
+\input{generated/tab_sens_r.tex}\qquad\input{generated/tab_sens_cost.tex}
+\end{minipage}\par\medskip
+
+\begin{finding}
+\begin{itemize}
+  \item Removing the stop-loss raises the optimal rule's Sharpe from \PreOptSharpe{} to \AblFixedNoStop; tracking the moving mean takes it to \AblEwmaRange, while the $\pm2\sigma$ rule stays at \AblZRange.
+  \item No difference between the two rules is statistically significant: the Sharpe standard error is about \SharpeSE.
+  \item A larger discount rate makes the rule impatient: entries move from \SensLowREntry{} to \SensHighREntry{} standard deviations and the Sharpe reaches \SensHighR. That setting was picked after seeing the results, so it is not evidence.
+  \item At 30 bp per leg the Sharpe ratios fall to \CostThirtyOpt{} and \CostThirtyZ.
+  \item The book is close to market-neutral ($\beta\approx\PairsBeta$ to NIFTY); NIFTY itself had a Sharpe of \NiftySharpe{} but a drawdown of \NiftyMaxDD.
+\end{itemize}
+\textbf{Lesson}: a stopping rule is optimal \emph{for the model}. When it fails out of sample, model the misspecification rather than tune thresholds.
+\end{finding}
+
+\gentable{The pairs selected most often across the walk-forward windows.}{tab_pairs_top}
+
+\textbf{Caveats to state before anyone asks.}
+\begin{itemize}
+  \item Overnight short positions in Indian cash equities are not allowed; a real version would use single-stock futures (roll costs, lot sizes).
+  \item The universe is today's large caps, chosen with hindsight (survivorship bias).
+  \item The ``revised'' configuration was chosen after seeing the ablation on the same data (multiple testing).
+  \item Sharpe standard error $\approx\sqrt{(1+\mathrm{SR}^2/2)/T}$ with $T$ in years (Lo, 2002): ten years is not long.
+\end{itemize}
+
+\begin{incode}
+\code{src/stochfin/backtest.py}: \code{select_pairs}, \code{fit_pair} (Engle--Granger via \code{statsmodels}),
+\code{positions_from_bands}, \code{pair_returns}, \code{walk_forward}, \code{stability_diagnostics}, \code{performance}.
+Tests: \code{tests/test_backtest_validation.py}.
+\end{incode}
+
+\begin{checkq}
+\textbf{Q11.} What is look-ahead bias and how do the tests rule it out?
+\ans{Using information not available at decision time. The test changes prices after a cut-off date and checks that every return before it is identical.}
+
+\textbf{Q12.} Two stocks have 0.95 correlation of daily returns. Are they a good pair?
+\ans{Not necessarily: correlation of returns says nothing about whether the \emph{price} gap mean-reverts. Cointegration does.}
+
+\textbf{Q13.} What would you try next to improve the strategy?
+\ans{Estimate the hedge ratio and mean with a Kalman filter, use regime-dependent bands, size positions by spread volatility, implement with futures and realistic costs, and test on a fresh period.}
+\end{checkq}
+
+%======================================================================
+\section{How the code is organised}\label{sec:code}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.2cm}X}
+\toprule
+\textbf{Path} & \textbf{What it does} \\
+\midrule
+\code{src/stochfin/data.py} & download, cache, clean; date-order checks \\
+\code{src/stochfin/models/} & GBM, Merton, GARCH-$t$, regime switching, OU; shared predictive distributions in \code{base.py} \\
+\code{src/stochfin/stopping/} & first passage, American options, OU optimal stopping \\
+\code{src/stochfin/validation.py} & out-of-sample scoring and statistical tests \\
+\code{src/stochfin/backtest.py} & walk-forward pairs trading \\
+\code{scripts/fetch_data.py} & refresh the data snapshot from Yahoo Finance \\
+\code{scripts/run_all.py} & every experiment, figure and table \\
+\code{scripts/build_guide.py} & this guide \\
+\code{tests/} & unit tests (run with \code{python -m pytest -q}) \\
+\code{.github/workflows/tests.yml} & runs the tests on GitHub for every push \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Design rules that make the results trustworthy.}
+\begin{enumerate}
+  \item Every estimator is tested on data simulated from the model with known parameters.
+  \item Every closed-form result is checked against an independent method (Monte Carlo, lattice, value iteration).
+  \item Nothing uses the future: filters, refits and backtests are tested for look-ahead.
+  \item One random seed and a frozen data file, so every number can be reproduced.
+\end{enumerate}
+
+\textbf{Adding a new model} (for example Heston stochastic volatility): write a class with \code{fit(returns)},
+\code{predictive(returns, start)} and a simulator in \code{src/stochfin/models/}; add a recovery test; add it to the
+\code{MODELS} dictionary in \code{scripts/run_all.py}; rerun and rebuild this guide.
+
+%======================================================================
+\section{Question bank}\label{sec:questions}
+
+\begin{checkq}
+\textbf{Q14.} Why model log returns rather than prices?
+\ans{Log returns add over time, are roughly stationary, and GBM makes them i.i.d.\ normal; prices are not stationary.}
+
+\textbf{Q15.} The NIFTY drift estimate is \NfMu{} with standard error \NfMuSE. What does that mean for trading on ``trend''?
+\ans{Twelve years of data give the sign (a $t$-statistic of about \NfMuT) but not the size: the 95\% interval runs from
+\NfMuLo{} to \NfMuHi{} a year. The standard error shrinks with the calendar span, not the number of observations, so a
+two-year trailing drift (standard error about \NfMuSETwo) is mostly noise, as the calibration study confirmed.}
+
+\textbf{Q16.} State the optional stopping theorem and explain why it does not make optimal stopping pointless.
+\ans{For a martingale and a bounded stopping time, $\E[M_\tau]=\E[M_0]$. Optimal stopping is about processes that are \emph{not} martingales (mean-reverting spreads, discounted option payoffs), where the choice of $\tau$ changes the expected reward.}
+
+\textbf{Q17.} Derive the expected time spent in a Markov regime.
+\ans{Leaving each day has probability $1-P_{kk}$, so the spell is geometric with mean $1/(1-P_{kk})$; for NIFTY's calm regime that is \NfCalmSpell{} days.}
+
+\textbf{Q18.} What is excess kurtosis and why does it matter for risk?
+\ans{The fourth standardised moment minus 3. Large values mean big moves are far more common than a normal distribution predicts, so normal-based VaR understates tail risk.}
+
+\textbf{Q19.} What does the OU half-life tell a trader?
+\ans{How long a deviation takes to halve on average; it sets the natural holding period and how often the strategy trades.}
+
+\textbf{Q20.} What did the LSTM in the 2024 project actually show?
+\ans{Nothing about forecasting: it was trained and tested on the same days, and one-day-ahead predictions of a price look accurate simply because tomorrow's price is close to today's.}
+
+\textbf{Q21.} Why is a Brownian-bridge correction needed in barrier Monte Carlo?
+\ans{A simulated path is only known at grid points; without the bridge probability the simulation misses crossings between points and underestimates the hitting probability.}
+
+\textbf{Q22.} What is the difference between the Brier score and accuracy?
+\ans{Accuracy only checks which side of 0.5 a forecast falls; the Brier score rewards calibrated probabilities and penalises confident mistakes.}
+\end{checkq}
+
+%======================================================================
+\section{Glossary}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.7cm}X}
+\toprule
+Annualised volatility & Standard deviation of daily log returns times $\sqrt{252}$. \\
+BIC & Bayesian information criterion, $k\log n-2\ell$; lower is better. \\
+Brier score & Mean squared error of probability forecasts. \\
+Cointegration & A stationary linear combination of non-stationary series. \\
+Drawdown & Fall from the previous peak of the equity curve. \\
+EWMA & Exponentially weighted moving average. \\
+Expanding window & Refit on all data up to each date. \\
+Half-life & Time for a deviation (OU) or a volatility shock (GARCH) to halve. \\
+Log score & Average log predictive density at the realised outcomes. \\
+Look-ahead bias & Using information not available at decision time. \\
+Policy iteration & Solving a Bellman equation by alternating policy evaluation (a linear solve) and improvement. \\
+Proper scoring rule & A score maximised in expectation by reporting true beliefs. \\
+Sharpe ratio & Annualised mean return over annualised volatility. \\
+Stopping time & A random time decided using only information up to that time. \\
+Value at Risk (VaR) & A return level breached with a given small probability. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%======================================================================
+\section{Change log}\label{sec:changelog}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm}X}
+\toprule
+\textbf{Date} & \textbf{Change} \\
+\midrule
+Nov 2024 & Original course project (MATH F424): GBM simulation, threshold backtest, reflection-principle probability, LSTM. \\
+6 Dec 2026 & Version 2: date-order bug fixed; tested package with GBM, Merton, GARCH-$t$, HMM and OU; out-of-sample validation; exact first-passage formula and calibration study; Markov-chain Bellman solver checked against Leung--Li; LSM checked against a lattice; walk-forward pairs backtest with costs. \\
+6 Dec 2026 & Bugs found by the tests and fixed: sign of the log-likelihood rescaling; level dependence of the Leung--Li bands (spread now centred). The COVID regime date was corrected from 4 February (a Budget-day spike) to the real switch. \\
+7 Dec 2026 & This guide added; \code{results.json} extended so the guide can read every number. The value-function figure
+now uses the same 801-point solution as the threshold table (it had used a coarser grid, so its labels differed slightly). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{itemize}
+  \item Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. \emph{J.\ Econometrics}.
+  \item Broadie, M., Glasserman, P., Kou, S. (1997). A continuity correction for discrete barrier options. \emph{Math.\ Finance}.
+  \item Christoffersen, P. (1998). Evaluating interval forecasts. \emph{Int.\ Economic Review}.
+  \item Cox, J., Ross, S., Rubinstein, M. (1979). Option pricing: a simplified approach. \emph{J.\ Financial Economics}.
+  \item Diebold, F., Mariano, R. (1995). Comparing predictive accuracy. \emph{J.\ Business \& Economic Statistics}.
+  \item Engle, R., Granger, C. (1987). Co-integration and error correction. \emph{Econometrica}.
+  \item Gatev, E., Goetzmann, W., Rouwenhorst, K. (2006). Pairs trading. \emph{Review of Financial Studies}.
+  \item Hamilton, J. (1989). A new approach to the economic analysis of nonstationary time series. \emph{Econometrica}.
+  \item Kupiec, P. (1995). Techniques for verifying the accuracy of risk measurement models. \emph{J.\ Derivatives}.
+  \item Leung, T., Li, X. (2015). Optimal mean reversion trading with transaction costs and stop-loss exit. \emph{Int.\ J.\ Theoretical \& Applied Finance}.
+  \item Lo, A. (2002). The statistics of Sharpe ratios. \emph{Financial Analysts Journal}.
+  \item Longstaff, F., Schwartz, E. (2001). Valuing American options by simulation. \emph{Review of Financial Studies}.
+  \item Merton, R. (1976). Option pricing when underlying stock returns are discontinuous. \emph{J.\ Financial Economics}.
+\end{itemize}
+
+\end{document}
