@@ -151,7 +151,8 @@ Markov chains & Hidden Markov regime model; the Markov-chain approximation of th
 Martingales and stopping times & The optional stopping theorem (you cannot beat a fair game) vs optimal stopping (what the project solves) \\
 Diffusions / SDEs & GBM and the Ornstein--Uhlenbeck (OU) mean-reverting process \\
 Dynamic programming & Bellman equation for entry/exit; binomial tree and Longstaff--Schwartz for American options \\
-Statistical inference & Maximum likelihood, EM algorithm, likelihood-ratio tests, bootstrap \\
+Change of measure (Girsanov) & First-passage probabilities with drift; risk-neutral GARCH paths for option pricing \\
+Statistical inference & Maximum likelihood, EM algorithm, likelihood-ratio tests, bootstrap, multiple testing \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -601,6 +602,55 @@ Tests: policy vs value iteration, convergence to Leung--Li, a Monte Carlo of the
 \ans{On the training paths the regression has seen the future cash flows, so the rule looks better than it is (high bias). On fresh paths any rule is suboptimal, so the price is a lower bound.}
 \end{checkq}
 
+\subsection{American options under GARCH}\label{sec:garchopt}
+
+\begin{intuition}
+GBM prices every option with one volatility. GARCH says that today's volatility drifts back towards its long-run
+level, so a short option should be priced with something close to today's volatility and a long one with something
+closer to the long-run level. No lattice exists for this process, but Longstaff--Schwartz only needs simulated paths.
+\end{intuition}
+
+\textbf{The pricing measure.} An option price is a discounted expectation under the \emph{risk-neutral} measure, under
+which the discounted price $e^{-rt}S_t$ is a martingale. Duan's (1995) locally risk-neutral valuation relationship
+gives this for Gaussian GARCH: it keeps each day's conditional variance and moves only the mean. Write the real-world
+mean as $\mu=r\Delta-\tfrac12h_t+\lambda_t\sqrt{h_t}$, which defines the unit risk premium $\lambda_t$. Under the
+pricing measure $\xi_t=z_t+\lambda_t$ is standard normal, and
+\[
+R_t=r\Delta-\tfrac12h_t+\sqrt{h_t}\,\xi_t,\qquad h_{t+1}=\omega+\alpha\,h_t(\xi_t-\lambda_t)^2+\beta h_t .
+\]
+Because $\E[e^{\sqrt{h}\,\xi-h/2}]=1$ for $\xi\sim N(0,1)$, the discounted price is a martingale. The relationship needs
+normal shocks, so this part fits the Gaussian version of GARCH(1,1).
+
+\textbf{Comparing prices.} Each GARCH price is turned into an \emph{implied volatility}: the constant volatility at which
+the GBM lattice gives the same American price. Under GBM every strike and maturity would show the same number.
+
+\gentable{NIFTY American puts: GBM at two volatilities against risk-neutral GARCH.}{tab_go}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{10_garch_implied_vol.png}
+\caption{Implied volatility of the GARCH prices by strike and maturity, with today's and the long-run volatility.}
+\end{figure}
+
+\begin{finding}
+\GoFinding
+\end{finding}
+
+\begin{incode}
+\code{GARCH.fit(returns, dist="normal")} and \code{GARCH.simulate_risk_neutral} in \code{src/stochfin/models/garch.py};
+\code{longstaff_schwartz} and \code{implied_vol_american} in \code{src/stochfin/stopping/american.py}.
+Tests: \code{tests/test_garch_options.py} checks that a Gaussian fit recovers known parameters, that the discounted
+price is a martingale, and that with $\alpha=\beta=0$ the price matches the GBM lattice.
+\end{incode}
+
+\begin{checkq}
+\textbf{Q10a.} Why not simulate the fitted real-world GARCH and discount its payoffs at $r$?
+\ans{Under the real-world measure prices grow at the expected return, not at $r$. Discounting those payoffs at $r$ is not an arbitrage-free price; pricing needs the measure under which the discounted price is a martingale.}
+
+\textbf{Q10b.} Why does the GARCH-implied volatility change with maturity when a GBM volatility cannot?
+\ans{GARCH forecasts the variance to revert from today's level to the long-run level, and an option's value depends on the average variance over its life. A longer option averages over more of the reversion, so its implied volatility sits closer to the long-run level.}
+\end{checkq}
+
 %======================================================================
 \section{Walk-forward pairs trading}\label{sec:pairs}
 
@@ -662,18 +712,138 @@ $m_t=(1-\lambda)x_t+\lambda m_{t-1}$ with $\lambda=2^{-1/h}$ for half-life $h$ d
 
 \gentable{The pairs selected most often across the walk-forward windows.}{tab_pairs_top}
 
-\textbf{Caveats to state before anyone asks.}
+\subsection{Is the best setting just luck? Multiple testing}\label{sec:mt}
+
+\begin{intuition}
+Try enough settings and one of them will look good by chance. The ablation and discount-rate tables above are
+\MtN{} distinct tries. Reporting the best of them without allowing for the search overstates it, so three checks
+allow for it.
+\end{intuition}
+
+\textbf{Probabilistic and deflated Sharpe ratio} (Bailey \& L\'opez de Prado). From the daily Sharpe ratio
+$\widehat{SR}$, the number of days $n$, the skewness $\gamma_3$ and the kurtosis $\gamma_4$ of the returns,
+\[
+\mathrm{PSR}(SR^*)=\Phi\!\left(\frac{(\widehat{SR}-SR^*)\sqrt{n-1}}{\sqrt{1-\gamma_3\widehat{SR}+\tfrac{\gamma_4-1}{4}\widehat{SR}^2}}\right)
+\]
+estimates the probability that the true Sharpe ratio exceeds $SR^*$. If $N$ settings without any skill are tried and
+their Sharpe estimates have variance $V$, the best of them is expected to reach
+\[
+SR_0=\sqrt V\Big[(1-\gamma)\,\Phi^{-1}\big(1-\tfrac1N\big)+\gamma\,\Phi^{-1}\big(1-\tfrac1{Ne}\big)\Big],\qquad\gamma\approx0.5772 .
+\]
+The \emph{deflated} Sharpe ratio is $\mathrm{PSR}(SR_0)$: the probability that the chosen setting beats the best that
+luck alone would produce.
+
+\textbf{Hansen's SPA test.} The null hypothesis is that no setting has a positive expected daily return. The statistic
+is the largest studentised mean return across settings. Its distribution under the null comes from the
+\emph{stationary bootstrap}, which resamples blocks of consecutive days with random lengths, so the dependence between
+days survives. In the bootstrap, settings with clearly negative means keep them, so poor settings cannot inflate the
+null distribution. White's reality check re-centres every setting and gives the conservative upper bound.
+
+\textbf{Hold-out.} Choose the setting using \MtSelStart--2022 only, then judge it on \MtHoldStart{} onwards
+(\MtHoldYears{} years), which played no part in the choice.
+
+\gentable{Every setting tried, ranked on the selection period.}{tab_mt}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{09_multiple_testing.png}
+\caption{Each point is one setting: its Sharpe ratio before \MtHoldStart{} against its Sharpe ratio afterwards.}
+\end{figure}
+
+\begin{finding}
 \begin{itemize}
-  \item Overnight short positions in Indian cash equities are not allowed; a real version would use single-stock futures (roll costs, lot sizes).
-  \item The universe is today's large caps, chosen with hindsight (survivorship bias).
-  \item The ``revised'' configuration was chosen after seeing the ablation on the same data (multiple testing).
-  \item Sharpe standard error $\approx\sqrt{(1+\mathrm{SR}^2/2)/T}$ with $T$ in years (Lo, 2002): ten years is not long.
+  \item \textbf{Deflated, the best setting probably still beats luck.} Over the full period the best of the \MtN{}
+  settings is \MtBest, with a Sharpe ratio of \MtBestSharpe. Its probabilistic Sharpe ratio is \MtPSR; deflated for
+  \MtN{} tries (the best of that many unskilled settings would show about \MtSRzero) it is \MtDSR.
+  \item \textbf{Something works.} Hansen's SPA test rejects ``no setting beats cash'' with $p=\MtSPA$.
+  \item \textbf{But the ranking does not carry over.} Choosing on \MtSelStart--2022 picks \MtChosen{} (Sharpe
+  \MtChosenSel); from \MtHoldStart{} onwards it earns \MtChosenHold{} (standard error \MtChosenHoldSE). The rank
+  correlation between the two periods' Sharpe ratios is \MtRankCorr. In the hold-out the plain fixed-mean
+  $\pm2\sigma$ rule earned \MtPreZHold, and the pre-specified optimal bands \MtPreOptHold.
+\end{itemize}
+\textbf{Lesson}: searching over settings mostly buys in-sample Sharpe. Judge a rule on data that played no part in
+choosing it.
+\end{finding}
+
+\subsection{Trading it with futures}\label{sec:futures}
+Indian cash equities cannot be held short overnight, so a real pairs book uses single-stock futures; every stock in the
+universe trades in NSE's derivatives segment. The same signals are replayed as futures trades:
+\begin{itemize}
+  \item \textbf{Whole lots.} Lot sizes are set at the start of each trading window so that one lot is worth about
+  Rs~\FuLotValue{} lakh. Each leg is a whole number of lots, so the hedge ratio is matched only approximately, and a
+  trade that needs less than half a lot on either leg cannot be placed.
+  \item \textbf{Monthly rolls.} A position still open on the last trading day of a month is rolled to the next
+  contract at \FuRollBp{} bp per leg.
+  \item \textbf{Margin.} Each open leg ties up \FuMarginRate{} of its notional.
+\end{itemize}
+These are stated assumptions rather than historical contract data, and futures are assumed to move with the adjusted
+spot price (no basis risk). The book is split into five equal pair slots, as before, and trading costs stay at 10 bp per leg.
+
+\gentable{The same signals traded as cash positions and as futures at three book sizes.}{tab_fu}
+
+\begin{finding}
+\begin{itemize}
+  \item \textbf{Same signals, different bookkeeping.} Even with no frictions, holding a fixed number of shares instead
+  of fixed weights moves the Sharpe ratios: pre-specified \FuPreNoFricOpt{} and \FuPreNoFricZ, against \FuPreCashOpt{}
+  and \FuPreCashZ{} for the cash backtest.
+  \item \textbf{Rolls} cost a few hundredths of Sharpe. At a Rs~25 crore book the $\pm2\sigma$ rule goes from
+  \FuPreNoFricZ{} to \FuPreTwentyFiveZ{} (pre-specified) and from \FuRevNoFricZ{} to \FuRevTwentyFiveZ{} (revised);
+  the revised $\pm2\sigma$ book rolls about \FuRollsYear{} positions a year.
+  \item \textbf{Lot sizes bite on small books.} At Rs~1 crore, \FuPreOneSkipZ{} of the $\pm2\sigma$ rule's entries
+  cannot be placed and the median hedge error is \FuPreOneHedgeZ. Its pre-specified Sharpe falls to \FuPreOneZ{}
+  (cash: \FuPreCashZ).
+  \item \textbf{The revised rules hold up}: at every book size, both rules' Sharpe ratios stay between \FuRevRange.
+  \item While a position is open it ties up about \FuMarginOpen{} of the pair's capital as margin.
+\end{itemize}
+\end{finding}
+
+\subsection{Survivorship check}\label{sec:survivorship}
+A universe of today's large caps, tested over the past, contains only companies that did well enough to be large
+today: \emph{survivorship bias}. The check rebuilds the universe at every formation date from data available then.
+The candidates in each sector are today's five plus large, liquid names from the same sector that later fell sharply,
+shrank or were merged away (for example Yes Bank, IndusInd Bank, Tata Motors). At each date the five with the highest
+average traded value (close $\times$ volume) over the formation window are kept.
+
+\textbf{A side result on pair orientation.} Engle--Granger regresses one stock on the other, and swapping them changes
+the hedge ratio and the cointegration $p$-value, and so which pairs are selected. To compare universes fairly, the
+check keeps each pair's orientation the same as in the main backtest. It also reruns today's universe with every pair
+regressed the other way round, to show how much the results depend on this arbitrary choice.
+
+\gentable{Today's large caps, the same with every pair regressed the other way, and the point-in-time universe.}{tab_sv}
+
+\begin{finding}
+\begin{itemize}
+  \item \SvDistinct{} different stocks enter the universe over \SvDates{} formation dates. The \SvOutsideN{} that are
+  not in today's list fill \SvOutsideShare{} of the slots (most often \SvTopNames) and appear in \SvPairsOut{} of the
+  \SvPairs{} selected pair-windows. Not in free data: \SvMissing.
+  \item The control (today's 20 stocks through the same code) reproduces the main backtest to within \SvControlGap.
+  \item The point-in-time universe lowers most Sharpe ratios: pre-specified $\pm2\sigma$ \SvPreTodayZ{} to
+  \SvPrePitZ, revised optimal \SvRevTodayOpt{} to \SvRevPitOpt, revised $\pm2\sigma$ \SvRevTodayZ{} to \SvRevPitZ{}
+  (pre-specified optimal: \SvPreTodayOpt{} to \SvPrePitOpt).
+  \item Regressing each pair the other way round, with the same stocks, moves Sharpe ratios by similar amounts
+  (pre-specified optimal \SvPreTodayOpt{} to \SvPreFlipOpt, revised $\pm2\sigma$ \SvRevTodayZ{} to \SvRevFlipZ). The
+  direction fits survivorship bias flattering the main results, but its exact size is uncertain.
+\end{itemize}
+\textbf{Lesson}: choices that look harmless (which stocks, which way round) move a backtest's Sharpe ratio by tenths.
+Treat any single backtest number as one draw.
+\end{finding}
+
+\textbf{What the checks still assume.}
+\begin{itemize}
+  \item Futures lot sizes, roll costs and margin follow stated rules, not historical contract data; basis risk is ignored.
+  \item The point-in-time candidates are still a list chosen today, and free data lacks some names delisted after
+  mergers (\SvMissing).
+  \item With about ten years of daily returns the Sharpe standard error is about $\sqrt{(1+\mathrm{SR}^2/2)/T}\approx\SharpeSE$
+  (Lo, 2002), so differences of a few tenths between rules are within noise.
 \end{itemize}
 
 \begin{incode}
 \code{src/stochfin/backtest.py}: \code{select_pairs}, \code{fit_pair} (Engle--Granger via \code{statsmodels}),
-\code{positions_from_bands}, \code{pair_returns}, \code{walk_forward}, \code{stability_diagnostics}, \code{performance}.
-Tests: \code{tests/test_backtest_validation.py}.
+\code{positions_from_bands}, \code{pair_returns}, \code{walk_forward}, \code{stability_diagnostics}, \code{performance},
+\code{point_in_time_groups}. \code{src/stochfin/multiple_testing.py}: \code{probabilistic_sharpe_ratio},
+\code{deflated_sharpe_ratio}, \code{stationary_bootstrap}, \code{spa_test}. \code{src/stochfin/futures.py}:
+\code{FuturesExecution}. Tests: \code{tests/test_backtest_validation.py}, \code{tests/test_multiple_testing.py},
+\code{tests/test_futures.py}.
 \end{incode}
 
 \begin{checkq}
@@ -684,7 +854,19 @@ Tests: \code{tests/test_backtest_validation.py}.
 \ans{Not necessarily: correlation of returns says nothing about whether the \emph{price} gap mean-reverts. Cointegration does.}
 
 \textbf{Q13.} What would you try next to improve the strategy?
-\ans{Estimate the hedge ratio and mean with a Kalman filter, use regime-dependent bands, size positions by spread volatility, implement with futures and realistic costs, and test on a fresh period.}
+\ans{Estimate the hedge ratio and mean with a Kalman filter, use regime-dependent bands, size positions by spread volatility, use historical futures prices and lot sizes, and test on a fresh period.}
+
+\textbf{Q13a.} Several settings were tried and the best is reported. Why is its Sharpe ratio biased upwards, and what does the deflated Sharpe ratio correct?
+\ans{The largest of several noisy estimates is biased upwards even when no setting has any skill. The deflated Sharpe ratio judges the chosen setting against $SR_0$, the Sharpe ratio the best of $N$ unskilled tries would reach, allowing for fat tails and the length of the sample.}
+
+\textbf{Q13b.} Why does the SPA test resample blocks of days rather than single days?
+\ans{Positions last days to weeks, so returns on nearby days are dependent. Resampling single days would destroy that dependence, understate the variance of the mean and make the test reject too easily.}
+
+\textbf{Q13c.} A Rs~1 crore and a Rs~25 crore futures book trade the same signals. Why can their results differ?
+\ans{Lots are whole. With little capital per pair, a leg may need less than one lot (the trade is skipped) or be rounded far from the hedge ratio (hedge error). A large book can match the target quantities closely.}
+
+\textbf{Q13d.} Why does swapping the two stocks in an Engle--Granger regression change the result?
+\ans{Regressing $A$ on $B$ minimises errors in $A$; regressing $B$ on $A$ minimises errors in $B$. The two hedge ratios are not reciprocals unless the fit is perfect, so the residual spreads, and the unit-root tests on them, differ.}
 \end{checkq}
 
 %======================================================================
@@ -692,7 +874,7 @@ Tests: \code{tests/test_backtest_validation.py}.
 
 \begin{center}
 \small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.2cm}X}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{6.1cm}X}
 \toprule
 \textbf{Path} & \textbf{What it does} \\
 \midrule
@@ -700,8 +882,10 @@ Tests: \code{tests/test_backtest_validation.py}.
 \code{src/stochfin/models/} & GBM, Merton, GARCH-$t$, regime switching, OU; shared predictive distributions in \code{base.py} \\
 \code{src/stochfin/stopping/} & first passage, American options, OU optimal stopping \\
 \code{src/stochfin/validation.py} & out-of-sample scoring and statistical tests \\
-\code{src/stochfin/backtest.py} & walk-forward pairs trading \\
-\code{scripts/fetch_data.py} & refresh the data snapshot from Yahoo Finance \\
+\code{src/stochfin/backtest.py} & walk-forward pairs trading; point-in-time universe \\
+\code{src/stochfin/multiple_testing.py} & probabilistic and deflated Sharpe ratios, stationary bootstrap, SPA test \\
+\code{src/stochfin/futures.py} & futures execution: whole lots, monthly rolls, margin \\
+\code{scripts/fetch_data.py} & refresh the data snapshots from Yahoo Finance (\code{--pit} adds the survivorship data) \\
 \code{scripts/run_all.py} & every experiment, figure and table \\
 \code{scripts/build_guide.py} & this guide \\
 \code{tests/} & unit tests (run with \code{python -m pytest -q}) \\
@@ -765,16 +949,26 @@ Annualised volatility & Standard deviation of daily log returns times $\sqrt{252
 BIC & Bayesian information criterion, $k\log n-2\ell$; lower is better. \\
 Brier score & Mean squared error of probability forecasts. \\
 Cointegration & A stationary linear combination of non-stationary series. \\
+Deflated Sharpe ratio & The probability that a strategy's true Sharpe ratio beats the best that luck would give among all the settings tried. \\
 Drawdown & Fall from the previous peak of the equity curve. \\
 EWMA & Exponentially weighted moving average. \\
 Expanding window & Refit on all data up to each date. \\
 Half-life & Time for a deviation (OU) or a volatility shock (GARCH) to halve. \\
+Hold-out period & Data kept aside while choosing a model or setting, used once to judge the choice. \\
+Implied volatility & The constant volatility at which a GBM pricer reproduces a given option price. \\
 Log score & Average log predictive density at the realised outcomes. \\
 Look-ahead bias & Using information not available at decision time. \\
+Lot & The fixed number of shares in one futures contract; positions are whole lots. \\
+Point-in-time universe & A list of stocks rebuilt at each date from information available then. \\
 Policy iteration & Solving a Bellman equation by alternating policy evaluation (a linear solve) and improvement. \\
 Proper scoring rule & A score maximised in expectation by reporting true beliefs. \\
+Risk-neutral measure & The probability measure under which discounted prices are martingales; option prices are expectations under it. \\
+Roll & Closing an expiring futures contract and opening the next one to keep a position. \\
 Sharpe ratio & Annualised mean return over annualised volatility. \\
+SPA test & Hansen's test of whether any of several strategies truly beats a benchmark, allowing for the search. \\
+Stationary bootstrap & Resampling blocks of consecutive observations with random lengths, to keep their dependence. \\
 Stopping time & A random time decided using only information up to that time. \\
+Survivorship bias & Testing only on companies that survived to today, which makes the past look better than it was. \\
 Value at Risk (VaR) & A return level breached with a given small probability. \\
 \bottomrule
 \end{tabularx}
@@ -792,6 +986,9 @@ Value at Risk (VaR) & A return level breached with a given small probability. \\
 Dec 2026 & Current version: tested package with GBM, Merton, GARCH-$t$, regime switching and OU; out-of-sample
 validation; exact first-passage formula and a calibration study; Markov-chain Bellman solver checked against Leung--Li;
 Longstaff--Schwartz checked against a lattice; walk-forward pairs trading with costs; this study guide. \\
+23 Dec 2026 & Multiple-testing checks for the pairs settings (hold-out, deflated Sharpe ratio, SPA test); American
+options under risk-neutral GARCH; futures execution of the pairs trades (lots, rolls, margin); a point-in-time
+universe and a pair-orientation check. \\
 \bottomrule
 \end{tabularx}
 \end{center}

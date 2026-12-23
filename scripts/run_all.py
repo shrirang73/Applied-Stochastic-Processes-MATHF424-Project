@@ -1,6 +1,6 @@
 """Reproduce every number, table and figure in the README.
 
-    python scripts/run_all.py            # full run (about 7 min on a laptop)
+    python scripts/run_all.py            # full run (about 15 min on a laptop)
     python scripts/run_all.py --quick    # fewer Monte Carlo paths / assets, for a smoke test
 
 Outputs: reports/figures/*.png, reports/results.json, reports/RESULTS.md
@@ -23,16 +23,20 @@ from stochfin import plotting as P
 from stochfin.backtest import (
     BacktestConfig,
     performance,
+    precompute_point_in_time_selections,
     precompute_selections,
     stability_diagnostics,
     walk_forward,
 )
-from stochfin.data import INDEX, PAIR_UNIVERSE, PROJECT_ROOT, SINGLE_STOCKS, load_prices, log_returns
+from stochfin.data import INDEX, PAIR_UNIVERSE, PIT_CANDIDATES, PROJECT_ROOT, SINGLE_STOCKS, load_pit_universe, load_prices, log_returns
+from stochfin.futures import FuturesExecution
 from stochfin.models import DT, GARCH, GBM, OU, Merton, RegimeSwitching, bic, simulate_gbm
+from stochfin.multiple_testing import deflated_sharpe_ratio, probabilistic_sharpe_ratio, sharpe, spa_test
 from stochfin.stopping import (
     binomial_american,
     black_scholes_put,
     hit_probability,
+    implied_vol_american,
     leung_li_thresholds,
     longstaff_schwartz,
     realized_hits,
@@ -533,7 +537,7 @@ def section_stopping(prices: pd.DataFrame, rep: Report, rng: np.random.Generator
 # --------------------------------------------------------------------------- 6
 
 
-def section_pairs(prices: pd.DataFrame, rep: Report, selections: dict, cfg: BacktestConfig) -> None:
+def section_pairs(prices: pd.DataFrame, rep: Report, selections: dict, cfg: BacktestConfig) -> dict[str, pd.Series]:
     rep.section("6. Walk-forward pairs trading with optimal stopping bands")
     universe = sorted({t for g in PAIR_UNIVERSE.values() for t in g})
     px = prices[universe]
@@ -591,10 +595,14 @@ def section_pairs(prices: pd.DataFrame, rep: Report, selections: dict, cfg: Back
     rep.table(ptab, ".3f")
 
     grid = {}
+    trials: dict[str, pd.Series] = {}  # every distinct setting tried, for the multiple-testing checks
     for H in (None, 20.0, 60.0, 120.0):
+        mean_label = "fixed" if H is None else f"EWMA {H:.0f} d"
         for stop in (3.0, None):
-            _, perf = run(replace(cfg, mean_halflife=H, stop_loss_sd=stop))
-            grid[("fixed" if H is None else f"EWMA {H:.0f} d", "3 sd" if stop else "none")] = {
+            res, perf = run(replace(cfg, mean_halflife=H, stop_loss_sd=stop))
+            trials[f"optimal bands | {mean_label}, stop {'3 sd' if stop else 'none'}"] = res.returns["optimal"]
+            trials.setdefault(f"+/-2 sd rule | {mean_label}", res.returns["zscore"])  # this rule has no stop-loss
+            grid[(mean_label, "3 sd" if stop else "none")] = {
                 "optimal Sharpe": perf["optimal"]["sharpe"],
                 "+/-2 sd Sharpe": perf["zscore"]["sharpe"],
                 "optimal ann. return": perf["optimal"]["ann_return"],
@@ -610,6 +618,8 @@ def section_pairs(prices: pd.DataFrame, rep: Report, selections: dict, cfg: Back
     sens = {}
     for rr in (0.05, 0.5, 2.0, 8.0):
         res, perf = run(replace(revised, discount_rate=rr))
+        if rr != revised.discount_rate:
+            trials[f"optimal bands | EWMA 60 d, stop none, r = {rr:g}"] = res.returns["optimal"]
         sens[f"r = {rr}"] = {"optimal Sharpe": perf["optimal"]["sharpe"], "trades": sum(t.n_trades for t in res.trades["optimal"]), "mean entry (sd)": res.selections.opt_entry_sd.mean(), "mean exit (sd)": res.selections.opt_exit_sd.mean()}
     for cost in (0.0, 0.002, 0.003):
         _, perf = run(replace(revised, cost_rate=cost))
@@ -635,6 +645,273 @@ def section_pairs(prices: pd.DataFrame, rep: Report, selections: dict, cfg: Back
     fig.suptitle("Walk-forward NSE pairs trading, net of costs", x=0.01, ha="left", fontweight="bold", y=1.04)
     P.save(fig, FIG / "08_pairs_equity.png")
     rep.figure("08_pairs_equity.png", "Pairs trading equity curves")
+    return trials
+
+
+# --------------------------------------------------------------------------- 7
+
+HOLDOUT_START = pd.Timestamp("2023-01-01")  # settings are chosen on data before this date only
+PRE_SPECIFIED = ("optimal bands | fixed, stop 3 sd", "+/-2 sd rule | fixed")
+
+
+def section_multiple_testing(rep: Report, trials: dict[str, pd.Series]) -> None:
+    rep.section("7. Multiple testing: is the best pairs setting just luck?")
+    R = pd.DataFrame(trials).fillna(0.0)
+    ann = np.sqrt(252)
+    full = R.apply(sharpe)
+    best = str(full.idxmax())
+    dsr, sr0 = deflated_sharpe_ratio(R[best], full.to_numpy())
+    psr = probabilistic_sharpe_ratio(R[best])
+    spa = spa_test(R, n_boot=2000, mean_block=10.0, rng=np.random.default_rng(SEED + 1))
+
+    sel, hold = R.loc[R.index < HOLDOUT_START], R.loc[R.index >= HOLDOUT_START]
+    sel_sr, hold_sr = sel.apply(sharpe) * ann, hold.apply(sharpe) * ann
+    chosen = str(sel_sr.idxmax())
+    years_hold = len(hold) / 252
+    rank_corr = float(stats.spearmanr(sel_sr, hold_sr)[0])
+    se_hold = float(np.sqrt((1 + 0.5 * hold_sr[chosen] ** 2) / years_hold))
+
+    sel_label = f"Sharpe {sel.index[0]:%Y}-{sel.index[-1]:%Y} (selection)"
+    hold_label = f"Sharpe {hold.index[0]:%Y}-{hold.index[-1]:%Y} (hold-out)"
+    table = pd.DataFrame({"Sharpe, full period": full * ann, sel_label: sel_sr, hold_label: hold_sr}).sort_values(sel_label, ascending=False)
+    rep.text(
+        f"{R.shape[1]} distinct settings were tried (the ablation grid and the discount-rate sweep). The best over the full "
+        f"period is '{best}' with Sharpe {full[best] * ann:.2f}. Its probabilistic Sharpe ratio (P(true Sharpe > 0)) is "
+        f"{psr:.3f}; deflated for {R.shape[1]} trials (benchmark Sharpe {sr0 * ann:.2f} a year) it is {dsr:.3f}. "
+        f"Hansen's SPA test of 'no setting beats cash' gives p = {spa.pvalue:.3f} (bounds {spa.pvalue_lower:.3f} to "
+        f"{spa.pvalue_upper:.3f}; stationary bootstrap, mean block 10 days)."
+    )
+    rep.text(
+        f"Hold-out: choosing on data before {HOLDOUT_START:%Y-%m-%d} picks '{chosen}' (Sharpe {sel_sr[chosen]:.2f}); on the "
+        f"{years_hold:.1f}-year hold-out it earns {hold_sr[chosen]:.2f} (standard error about {se_hold:.2f}). The rank "
+        f"correlation between selection-period and hold-out Sharpe across settings is {rank_corr:.2f}."
+    )
+    rep.table(table.rename_axis("setting"), ".2f", caption="Every setting tried, ranked on the selection period")
+    rep.results["multiple_testing"] = {
+        "n_trials": int(R.shape[1]),
+        "best_full": best,
+        "best_full_sharpe": float(full[best] * ann),
+        "psr_best": psr,
+        "dsr_best": dsr,
+        "sr0_annual": float(sr0 * ann),
+        "spa_pvalue": spa.pvalue,
+        "spa_pvalue_lower": spa.pvalue_lower,
+        "spa_pvalue_upper": spa.pvalue_upper,
+        "holdout_start": f"{hold.index[0]:%Y-%m-%d}",
+        "holdout_end": f"{hold.index[-1]:%Y-%m-%d}",
+        "holdout_years": years_hold,
+        "selection_start": f"{sel.index[0]:%Y-%m-%d}",
+        "chosen": chosen,
+        "chosen_selection_sharpe": float(sel_sr[chosen]),
+        "chosen_holdout_sharpe": float(hold_sr[chosen]),
+        "chosen_holdout_se": se_hold,
+        "prespecified_optimal_holdout_sharpe": float(hold_sr[PRE_SPECIFIED[0]]),
+        "prespecified_zscore_holdout_sharpe": float(hold_sr[PRE_SPECIFIED[1]]),
+        "rank_correlation": rank_corr,
+        "settings": {k: {"full": float(full[k] * ann), "selection": float(sel_sr[k]), "holdout": float(hold_sr[k])} for k in table.index},
+    }
+
+    fig, ax = P.plt.subplots(figsize=(7.5, 5))
+    is_opt = table.index.str.startswith("optimal")
+    for mask, color, lab in ((is_opt, P.BLUE, "Optimal stopping bands"), (~is_opt, P.ORANGE, "+/-2 sd rule")):
+        ax.scatter(table.loc[mask, sel_label], table.loc[mask, hold_label], s=42, color=color, label=lab, zorder=3)
+    ax.scatter([sel_sr[chosen]], [hold_sr[chosen]], s=150, facecolors="none", edgecolors=P.INK, lw=1.4, zorder=4, label="Chosen on the selection period")
+    lo = min(table[[sel_label, hold_label]].min().min(), 0) - 0.15
+    hi = max(table[[sel_label, hold_label]].max().max(), 0) + 0.15
+    ax.plot([lo, hi], [lo, hi], color=P.AXIS, lw=1, ls="--", zorder=1)
+    ax.axhline(0, color=P.AXIS, lw=0.8)
+    ax.axvline(0, color=P.AXIS, lw=0.8)
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ax.set_xlabel(sel_label)
+    ax.set_ylabel(hold_label)
+    ax.legend(loc="upper left")
+    P.title(ax, "Do in-sample winners keep winning?", f"{R.shape[1]} pairs-trading settings; dashed line: same Sharpe in both periods")
+    P.save(fig, FIG / "09_multiple_testing.png")
+    rep.figure("09_multiple_testing.png", "Selection-period vs hold-out Sharpe")
+
+
+# --------------------------------------------------------------------------- 8
+
+
+def section_garch_options(prices: pd.DataFrame, rep: Report, n_paths: int) -> None:
+    rep.section("8. American puts under risk-neutral GARCH (Duan, 1995)")
+    rng = np.random.default_rng(SEED + 2)
+    r_n = log_returns(prices[INDEX]).dropna().to_numpy()
+    g = GARCH.fit(r_n, dist="normal")  # Duan's risk-neutral valuation assumes conditionally normal returns
+    h_next = float(g.conditional_variance(r_n)[-1])
+    vol_now, vol_lr = float(np.sqrt(h_next / DT)), g.long_run_vol
+    s0, rf = float(prices[INDEX].dropna().iloc[-1]), 0.065
+    rows = []
+    for months in (1, 3, 6):
+        steps = 21 * months
+        T = steps * DT
+        train = g.simulate_risk_neutral(s0, h_next, rf, steps, n_paths, rng)
+        test = g.simulate_risk_neutral(s0, h_next, rf, steps, n_paths, rng)
+        for m in (0.90, 0.95, 1.00, 1.05, 1.10):
+            k = m * s0
+            lsm = longstaff_schwartz(train, lambda s, k=k: np.maximum(k - s, 0.0), rf, DT, scale=k, eval_paths=test)
+            rows.append(
+                {
+                    "maturity (months)": months,
+                    "strike / spot": m,
+                    "GBM, current vol": binomial_american(s0, k, rf, vol_now, T, n=1000)[0],
+                    "GBM, long-run vol": binomial_american(s0, k, rf, vol_lr, T, n=1000)[0],
+                    "GARCH (LSM)": lsm.price,
+                    "GARCH s.e.": lsm.std_error,
+                    "GARCH implied vol": implied_vol_american(lsm.price, s0, k, rf, T),
+                }
+            )
+    tab = pd.DataFrame(rows)
+    iv = tab.pivot(index="strike / spot", columns="maturity (months)", values="GARCH implied vol")
+    rep.text(
+        f"Gaussian GARCH(1,1) fitted to NIFTY: alpha {g.alpha:.3f}, beta {g.beta:.3f} (persistence {g.persistence:.3f}). "
+        f"Volatility today {vol_now:.1%}, long-run {vol_lr:.1%}. NIFTY {s0:,.0f}, r = {rf:.1%}, daily exercise, "
+        f"{n_paths:,} risk-neutral paths to learn the exercise rule and {n_paths:,} fresh paths to price it. "
+        f"At the money, the GARCH-implied volatility is {iv.loc[1.0, 1]:.1%} at 1 month, {iv.loc[1.0, 3]:.1%} at 3 and "
+        f"{iv.loc[1.0, 6]:.1%} at 6. Today's volatility is {'above' if vol_now > vol_lr else 'below'} its long-run level, "
+        f"so GARCH expects it to {'fall' if vol_now > vol_lr else 'rise'} over the option's life. "
+        f"Across strikes at 3 months it runs from {iv.loc[0.9, 3]:.1%} (90%) to {iv.loc[1.1, 3]:.1%} (110%). "
+        "A dash means immediate exercise is optimal, so no volatility matches the price."
+    )
+    rep.table(tab.set_index(["maturity (months)", "strike / spot"]), ".3f", caption="NIFTY American put prices (index points) and the GBM volatility that matches each GARCH price")
+    rep.results["garch_options"] = {
+        "alpha": g.alpha,
+        "beta": g.beta,
+        "persistence": g.persistence,
+        "vol_now": vol_now,
+        "vol_long_run": vol_lr,
+        "s0": s0,
+        "r": rf,
+        "n_paths": n_paths,
+        "rows": [{k: float(v) for k, v in row.items()} for row in rows],
+    }
+
+    fig, ax = P.plt.subplots(figsize=(8, 4.4))
+    for months, color in zip((1, 3, 6), P.SERIES):
+        ax.plot(iv.index * 100, iv[months] * 100, "o-", color=color, lw=1.8, ms=5, label=f"{months}-month puts")
+    ax.axhline(vol_now * 100, color=P.INK_2, lw=1, ls="--", label=f"Volatility today ({vol_now:.1%})")
+    ax.axhline(vol_lr * 100, color=P.INK_2, lw=1, ls=":", label=f"Long-run volatility ({vol_lr:.1%})")
+    ax.set_xlabel("Strike, % of today's NIFTY level")
+    ax.set_ylabel("GARCH-implied volatility (%)")
+    ax.legend(loc="best", ncols=2)
+    P.title(ax, "One GARCH model, a whole volatility surface", "Constant volatility a GBM would need to match each risk-neutral GARCH price")
+    P.save(fig, FIG / "10_garch_implied_vol.png")
+    rep.figure("10_garch_implied_vol.png", "GARCH-implied volatility of NIFTY American puts")
+
+
+# --------------------------------------------------------------------------- 9
+
+FUTURES = {"contract_value": 7.5e5, "roll_cost": 4e-4, "margin_rate": 0.20}  # stated assumptions, see stochfin.futures
+
+
+def section_futures(prices: pd.DataFrame, rep: Report, selections: dict, cfg: BacktestConfig) -> None:
+    rep.section("9. Trading the pairs with single-stock futures")
+    universe = sorted({t for g in PAIR_UNIVERSE.values() for t in g})
+    px = prices[universe]
+    configs = {"Pre-specified": cfg, "Revised": replace(cfg, mean_halflife=60.0, stop_loss_sd=None)}
+    variants = {
+        "cash, constant weights": None,
+        "futures, no frictions": {"capital": 1e13, "contract_value": 1.0, "roll_cost": 0.0},
+        "futures, Rs 25 crore book": {"capital": 25e7, **FUTURES},
+        "futures, Rs 5 crore book": {"capital": 5e7, **FUTURES},
+        "futures, Rs 1 crore book": {"capital": 1e7, **FUTURES},
+    }
+    rows = {}
+    for cname, c in configs.items():
+        for vname, v in variants.items():
+            ex = None
+            if v is not None:
+                kw = {k: val for k, val in v.items() if k != "capital"}
+                ex = {s: FuturesExecution(capital_per_pair=v["capital"] / c.max_pairs, **kw) for s in ("optimal", "zscore")}
+            res = walk_forward(px, PAIR_UNIVERSE, c, selections, executions=ex)
+            years = len(res.returns) / 252
+            row = {f"{s} Sharpe": performance(res.returns[s])["sharpe"] for s in ("optimal", "zscore")}
+            row |= {f"{s} ann. return": performance(res.returns[s])["ann_return"] for s in ("optimal", "zscore")}
+            if ex is not None:
+                for s in ("optimal", "zscore"):
+                    row |= {f"{s} {k}": val for k, val in ex[s].summary(years).items()}
+            rows[f"{cname}: {vname}"] = row
+    tab = pd.DataFrame(rows).T
+    show = ["optimal Sharpe", "zscore Sharpe", "optimal ann. return", "zscore ann. return", "zscore skipped_share", "zscore median_hedge_error", "zscore rolls_per_year", "zscore mean_margin_while_open"]
+    rep.text(
+        f"Assumptions: one lot is worth about Rs {FUTURES['contract_value'] / 1e5:.1f} lakh when lot sizes are set at each "
+        f"window start; open positions roll on the last trading day of each month at {FUTURES['roll_cost'] * 1e4:.0f} bp per leg; "
+        f"initial margin {FUTURES['margin_rate']:.0%} of notional; 10 bp per leg per trade as before; the book is split into "
+        f"{cfg.max_pairs} equal pair slots. Futures are assumed to move with the adjusted spot price (no basis risk)."
+    )
+    rep.table(tab[show].rename_axis("configuration: execution"), ".3f", caption="The same signals traded as cash positions and as futures (skip, hedge-error, roll and margin columns for the +/-2 sd rule)")
+    rep.results["futures"] = {"assumptions": FUTURES, "rows": {k: {kk: float(vv) for kk, vv in r.items()} for k, r in rows.items()}}
+
+
+# --------------------------------------------------------------------------- 10
+
+
+def section_survivorship(rep: Report, cfg: BacktestConfig) -> None:
+    rep.section("10. Survivorship check: a point-in-time universe")
+    try:
+        px, vol = load_pit_universe()
+    except FileNotFoundError as err:
+        rep.text(f"Skipped: {err}")
+        return
+    configs = {"Pre-specified": cfg, "Revised": replace(cfg, mean_halflife=60.0, stop_loss_sd=None)}
+    # Engle-Granger regresses the first stock of a pair on the second. Listing every sector backwards
+    # swaps that choice for every pair: a check of how much the results depend on it.
+    universes_by_name = {
+        "today's 20 stocks": PAIR_UNIVERSE,
+        "today's 20, each pair regressed the other way": {s: names[::-1] for s, names in PAIR_UNIVERSE.items()},
+        "point-in-time universe": PIT_CANDIDATES,
+    }
+    rows, universe_log = {}, {}
+    for uname, candidates in universes_by_name.items():
+        selections, universes = precompute_point_in_time_selections(px, vol, candidates, cfg)
+        universe_log[uname] = (selections, universes)
+        for cname, c in configs.items():
+            res = walk_forward(px, candidates, c, selections)
+            rows[f"{cname}: {uname}"] = {f"{s} {k}": performance(res.returns[s])[k] for s in ("optimal", "zscore") for k in ("sharpe", "ann_return")}
+
+    selections, universes = universe_log["point-in-time universe"]
+    today = {t for names in PAIR_UNIVERSE.values() for t in names}
+    slots = [(start, t) for start, groups in universes.items() for names in groups.values() for t in names]
+    outside = pd.Series([t for _, t in slots if t not in today]).value_counts()
+    pairs_out = [p.name for specs in selections.values() for p in specs if p.a not in today or p.b not in today]
+    n_pairs = sum(len(specs) for specs in selections.values())
+    missing = sorted({t for names in PIT_CANDIDATES.values() for t in names} - set(px.columns))
+    tab = pd.DataFrame(rows).T
+    most_often = ", ".join("%s (%d)" % (t.removesuffix(".NS"), n) for t, n in outside.head(5).items())
+    not_available = ", ".join(t.removesuffix(".NS") for t in missing) or "none"
+    rep.text(
+        f"{len({t for _, t in slots})} distinct stocks entered the universe over {len(universes)} formation dates. "
+        f"{len(outside)} of them are not in today's 20 and fill {outside.sum() / len(slots):.0%} of the universe slots "
+        f"(most often: {most_often}). {len(pairs_out)} of the {n_pairs} selected pair-windows involve such a stock. "
+        f"Not available from free data: {not_available}."
+    )
+    main = rep.results.get("pairs", {})
+    gaps = [
+        abs(rows[f"{cname}: today's 20 stocks"][f"{s} sharpe"] - main[f"{cname}: {label}"]["sharpe"])
+        for cname in configs
+        for s, label in (("optimal", "optimal bands"), ("zscore", "+/-2 sd rule"))
+        if f"{cname}: {label}" in main
+    ]
+    control_gap = max(gaps) if gaps else float("nan")
+    rep.text(
+        f"Control: today's 20 stocks through the point-in-time code reproduce the main backtest (largest Sharpe "
+        f"difference {control_gap:.3f}). Regressing each pair the other way round is an arbitrary choice that changes "
+        "the hedge ratios and the cointegration p-values, and so which pairs are selected; its rows show how much the "
+        "results depend on that choice."
+    )
+    rep.table(tab.rename_axis("configuration: universe"), ".3f", caption="Pairs trading on today's large caps, with the pair regressions reversed, and on a universe rebuilt from data available at each date")
+    rep.results["survivorship"] = {
+        "rows": {k: {kk: float(vv) for kk, vv in r.items()} for k, r in rows.items()},
+        "control_max_sharpe_gap": float(control_gap),
+        "n_formation_dates": len(universes),
+        "distinct_stocks": len({t for _, t in slots}),
+        "outside_names": {t.removesuffix(".NS"): int(n) for t, n in outside.items()},
+        "outside_slot_share": float(outside.sum() / len(slots)),
+        "pair_windows": n_pairs,
+        "pair_windows_with_outside_names": len(pairs_out),
+        "missing": [t.removesuffix(".NS") for t in missing],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -676,7 +953,12 @@ def main() -> None:
     selections = precompute_selections(prices[universe], PAIR_UNIVERSE, cfg)
     latest = [specs for specs in selections.values() if specs][-1][0]
     section_stopping(prices, rep, rng, latest, fits, 20_000 if args.quick else 100_000)
-    section_pairs(prices, rep, selections, cfg)
+    trials = section_pairs(prices, rep, selections, cfg)
+    # New analyses below draw from their own random seeds, so every result above is unchanged.
+    section_multiple_testing(rep, trials)
+    section_garch_options(prices, rep, 10_000 if args.quick else 50_000)
+    section_futures(prices, rep, selections, cfg)
+    section_survivorship(rep, cfg)
 
     rep.results["runtime_seconds"] = round(time.time() - t_start, 1)
     REPORTS.mkdir(exist_ok=True)

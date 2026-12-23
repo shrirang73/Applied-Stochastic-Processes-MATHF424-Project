@@ -6,7 +6,7 @@ Calibrating stochastic processes to **12 years of NSE data**, testing them **out
 **optimal stopping** decisions: when to enter and exit a mean-reversion trade, when to exercise an American option,
 and how likely a price is to touch a level.
 
-Everything is a tested Python package (`src/stochfin`, 43 unit tests). One command rebuilds every table and figure from a
+Everything is a tested Python package (`src/stochfin`, 58 unit tests). One command rebuilds every table and figure from a
 frozen data snapshot.
 
 ## Headline findings
@@ -19,6 +19,8 @@ frozen data snapshot.
 | Are first-passage probabilities usable? | With the right inputs. Across 10,765 forecasts per barrier on 23 NSE series, extrapolating a 2-year trailing drift makes forecasts worse and overconfident. GARCH-t is the only model that significantly improves forecasts of a −10% touch. |
 | Is the optimal-stopping solver right? | Yes. Its thresholds converge to the Leung-Li continuous-time solution (to 0.01 standard deviations), and Longstaff-Schwartz matches a 2,000-step binomial lattice. |
 | Does "optimal" beat a heuristic when trading? | Not by itself. Out of sample, the mean-reversion *speed* of a spread is stable, but its *level* drifts by a median of about 1 standard deviation per half-year. Once that drift is modelled, the optimal bands roughly match the classic ±2σ rule (Sharpe ratio 0.74 vs 0.84, standard error about 0.37). The model-optimal 3σ stop-loss is what destroys value. |
+| Does GARCH change option prices? | Yes. Priced on risk-neutral GARCH paths (Duan, 1995), NIFTY's at-the-money implied volatility falls from 18.0% at 1 month to 16.5% at 6 months, towards the 15.9% long-run level, and across strikes it forms a smile that is steeper on the downside. One GBM volatility can produce neither. |
+| Would the pairs result survive scrutiny? | Partly. Deflated for the 15 settings tried, the best Sharpe ratio (0.90) still probably beats luck (deflated Sharpe ratio 0.94; Hansen's SPA test p = 0.011), but the setting chosen on 2017–2022 earned 0.47 on 2023–2026. Traded as futures with lots, rolls and margin, the revised rules keep Sharpe ratios of 0.69–0.80. A point-in-time universe lowers three of four Sharpe ratios by 0.09–0.29. |
 
 ## Contents
 
@@ -27,7 +29,7 @@ frozen data snapshot.
 3. [Are first-passage probabilities calibrated?](#3-are-first-passage-probabilities-calibrated)
 4. [Optimal stopping solvers](#4-optimal-stopping-solvers)
 5. [Walk-forward pairs trading](#5-walk-forward-pairs-trading)
-6. [Reproduce](#reproduce) · [Layout](#project-layout) · [Tests](#what-the-tests-verify) · [Limitations](#limitations) · [References](#references)
+6. [Reproduce](#reproduce) · [Layout](#project-layout) · [Tests](#what-the-tests-verify) · [Assumptions](#assumptions-that-remain) · [References](#references)
 
 Full tables: [`reports/RESULTS.md`](reports/RESULTS.md). Derivations: [`docs/THEORY.md`](docs/THEORY.md).
 Study guide (PDF, every idea explained with the code and results; its numbers are generated from the latest run):
@@ -136,6 +138,30 @@ LSM is at or slightly below the lattice, as expected: the policy is evaluated on
 
 ![Put exercise boundary](reports/figures/07_put_boundary.png)
 
+**American options under GARCH (Duan, 1995).** No lattice exists for GARCH, but Longstaff-Schwartz only needs paths.
+Under Duan's locally risk-neutral valuation relationship each day's conditional variance is kept and the mean is
+shifted so that the discounted price is a martingale; this needs Gaussian shocks, so a Gaussian GARCH(1,1) is fitted to
+NIFTY (α = 0.103, β = 0.873; volatility today 19.7%, long-run 15.9%). Each GARCH price is converted into the GBM
+volatility that matches it (its implied volatility):
+
+| NIFTY American put | GBM, today's vol | GBM, long-run vol | GARCH (LSM ± s.e.) | GARCH implied vol |
+|:--|--:|--:|--:|--:|
+| 1 month, strike 90% | 13.7 | 3.1 | 17.4 ± 0.6 | 20.5% |
+| 1 month, strike 100% | 533.7 | 422.9 | 484.8 ± 2.9 | 18.0% |
+| 3 months, strike 90% | 129.3 | 56.0 | 103.4 ± 1.8 | 18.5% |
+| 3 months, strike 100% | 858.7 | 670.4 | 727.5 ± 4.2 | 17.1% |
+| 3 months, strike 110% | 2,663.5 | 2,615.1 | 2,621.8 ± 2.9 | 17.3% |
+| 6 months, strike 90% | 302.7 | 157.0 | 202.6 ± 2.7 | 17.2% |
+| 6 months, strike 100% | 1,130.9 | 871.0 | 907.7 ± 5.1 | 16.5% |
+
+Today's volatility is above its long-run level, so GARCH expects it to fall over an option's life and implied
+volatility falls with maturity. Across strikes it forms a smile, steeper on the downside: a one-month put 10% out of
+the money is worth more under GARCH than under GBM even at today's higher volatility (17.4 vs 13.7 index points).
+Tests check that the discounted risk-neutral price is a martingale and that with constant variance the GARCH price
+matches the GBM lattice.
+
+![GARCH implied volatility](reports/figures/10_garch_implied_vol.png)
+
 ## 5. Walk-forward pairs trading
 
 - **Universe:** 20 large NSE stocks in 4 sectors (banks, IT, auto, FMCG).
@@ -174,17 +200,64 @@ misspecification (a moving equilibrium), not to tune thresholds. Either way the 
 
 ![Pairs equity](reports/figures/08_pairs_equity.png)
 
+**Is the best setting just luck?** The ablation and discount-rate tables are 15 distinct settings tried on the same
+data, so the best of them is flattered by the search. Three checks
+([`multiple_testing.py`](src/stochfin/multiple_testing.py)):
+- **Deflated Sharpe ratio** (Bailey & López de Prado, 2014). The best setting over the full period (optimal bands, EWMA 60 days, no stop, r = 8) has a Sharpe ratio of 0.90. The best of 15 unskilled settings would be expected to show about 0.42, and the probability that the chosen setting beats that is 0.94.
+- **Hansen's SPA test** (stationary bootstrap, mean block 10 days) rejects "no setting beats cash" with p = 0.011.
+- **Hold-out.** Choosing on 2017–2022 picks that same setting (Sharpe 1.11). On 2023–2026, which played no part in the choice, it earns 0.47 (standard error 0.54). The rank correlation between the two periods' Sharpe ratios across settings is 0.38. In the hold-out the plain fixed-mean ±2σ rule earned 0.81 and the pre-specified optimal bands −0.11.
+
+So something probably works, but searching over settings mostly buys in-sample Sharpe.
+
+![Multiple testing](reports/figures/09_multiple_testing.png)
+
+**Trading it with futures.** Indian cash equities cannot be held short overnight, so the same signals are replayed as
+single-stock futures trades ([`futures.py`](src/stochfin/futures.py)). Positions are whole lots, with lot sizes set at each window
+start so that one lot is worth about ₹7.5 lakh. Open positions roll at each month end at 4 bp per leg, and margin
+is 20% of notional. These are stated assumptions, not historical contract data, and futures are assumed to move with
+the adjusted spot price.
+
+| Sharpe ratio | Pre-specified: optimal | Pre-specified: ±2σ | Revised: optimal | Revised: ±2σ |
+|:--|--:|--:|--:|--:|
+| Cash backtest (constant weights) | 0.16 | 0.73 | 0.74 | 0.84 |
+| Futures, no frictions | 0.25 | 0.68 | 0.78 | 0.81 |
+| Futures, ₹25 crore book | 0.20 | 0.64 | 0.73 | 0.78 |
+| Futures, ₹5 crore book | 0.18 | 0.61 | 0.72 | 0.78 |
+| Futures, ₹1 crore book | 0.11 | 0.57 | 0.69 | 0.80 |
+
+- Holding a fixed number of shares instead of fixed weights moves Sharpe ratios even without frictions.
+- Rolls cost a few hundredths of Sharpe.
+- At ₹1 crore, lot sizes bite: 5% of the pre-specified ±2σ rule's entries cannot be placed, and the median hedge error is 22%.
+- The revised rules hold up at every size, and an open pair ties up about 21% of its capital as margin.
+
+**Survivorship check.** Today's large caps, tested over the past, only include companies that did well enough to be
+large today. The check rebuilds the universe at every formation date from data available then. The candidates are
+today's 20 plus 33 large, liquid names from the same sectors that later fell sharply, shrank or were merged away
+(e.g. Yes Bank, IndusInd Bank, Tata Motors). Each sector keeps its five most-traded names (close × volume) over the
+formation window. Today's 20 stocks through the same code reproduce the main backtest (to within 0.005).
+
+| Sharpe ratio | Pre-specified: optimal | Pre-specified: ±2σ | Revised: optimal | Revised: ±2σ |
+|:--|--:|--:|--:|--:|
+| Today's 20 stocks (as in the main backtest) | 0.15 | 0.73 | 0.74 | 0.84 |
+| Today's 20, each pair regressed the other way | 0.39 | 0.74 | 0.64 | 0.95 |
+| Point-in-time universe | 0.19 | 0.46 | 0.45 | 0.75 |
+
+- 30 different stocks enter the universe over 20 formation dates. The 10 outside today's list fill 16% of the slots (most often Tata Motors, Tata Consumer, Yes Bank) and appear in 8 of the 56 selected pair-windows. Mindtree is missing from free data.
+- The point-in-time universe lowers three of the four Sharpe ratios, by 0.09–0.29.
+- Engle-Granger regresses one stock on the other, and swapping them is an arbitrary choice. Doing so moves Sharpe ratios by similar amounts (up to 0.24). The direction fits survivorship bias flattering the main results, but its exact size is uncertain.
+
 ## Reproduce
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                          # 43 tests, about 45 s
-python scripts/run_all.py          # all figures, reports/RESULTS.md, reports/results.json (about 7 min on a laptop)
+pytest -q                          # 58 tests, a few minutes
+python scripts/run_all.py          # all figures, reports/RESULTS.md, reports/results.json (about 15 min on a laptop)
 python scripts/build_guide.py      # optional: the study guide PDF (needs a LaTeX install such as MiKTeX or TeX Live)
-python scripts/fetch_data.py       # optional: refresh the data snapshot from Yahoo Finance
+python scripts/fetch_data.py --pit # optional: refresh both data snapshots from Yahoo Finance
 ```
 
 The results use the committed snapshot `data/nse_prices.csv`: 23 series, 2015-01-01 to 2026-11-30, adjusted closes.
+The survivorship check adds `data/nse_pit_prices.csv` and `data/nse_pit_volumes.csv` (52 stocks, same dates).
 `requirements-lock.txt` lists the exact package versions used.
 
 ## Project layout
@@ -198,9 +271,12 @@ src/stochfin/
     american.py         CRR lattice, Longstaff-Schwartz
     ou_optimal.py       Markov-chain Bellman solver, Leung-Li semi-analytic thresholds, trading bands
   validation.py         rolling out-of-sample scoring, Kupiec, Christoffersen, Diebold-Mariano
-  backtest.py           walk-forward pair selection, trading, performance, stability diagnostics
+  multiple_testing.py   probabilistic and deflated Sharpe ratios, stationary bootstrap, Hansen's SPA test
+  backtest.py           walk-forward pair selection, trading, performance, stability, point-in-time universe
+  futures.py            single-stock futures execution: whole lots, monthly rolls, margin
+data/                   nse_prices.csv (main snapshot); nse_pit_prices.csv, nse_pit_volumes.csv (survivorship check)
 scripts/                fetch_data.py, run_all.py, build_guide.py
-tests/                  43 tests (data, models, stopping, backtest, validation, study guide)
+tests/                  58 tests (data, models, stopping, backtest, validation, multiple testing, GARCH options, futures, study guide)
 reports/                generated figures, RESULTS.md, results.json
 docs/THEORY.md          derivations
 docs/guide/             study guide: guide.tex (prose), generated/ (numbers and tables), guide.pdf
@@ -215,14 +291,17 @@ docs/guide/             study guide: guide.tex (prose), generated/ (numbers and 
 - **Bellman solver:** policy iteration equals value iteration; the Markov-chain thresholds converge to Leung-Li; a Monte Carlo of the optimal policy earns the value function $J(x_0)$.
 - **No look-ahead:** shocking future prices leaves past backtest returns, GARCH variances and HMM filters unchanged. Higher costs never raise returns.
 - **Validation statistics:** Kupiec and Christoffersen tests reject what they should, and a correctly specified model passes the out-of-sample checks.
+- **Multiple testing:** the expected best Sharpe of N unskilled trials matches a simulation; more trials deflate the Sharpe ratio; the SPA test finds a real edge among ten strategies but not in noise or losers, and its three p-values are ordered.
+- **GARCH options:** a Gaussian GARCH fit recovers known parameters; the discounted risk-neutral price is a martingale; with constant variance, Longstaff-Schwartz on GARCH paths matches the GBM lattice; the implied-volatility inverter recovers the lattice volatility.
+- **Futures and universe:** profit, costs and whole lots match a hand calculation; a trade too small for one lot is skipped; a position open at month end pays the roll; with fine lots the futures replay tracks the cash backtest; the point-in-time universe uses only formation-window data and drops stocks without a price on its last day.
 - **Study guide:** the generator still builds every number and table the guide uses from the committed `results.json`.
 
-## Limitations
+## Assumptions that remain
 
-- **Short selling.** Overnight short positions in Indian cash equities are not possible; a real implementation would use single-stock futures (all 20 names are in the F&O segment), adding roll costs and lot-size constraints.
-- **Survivorship bias.** The stock universe is today's large caps, chosen with hindsight.
-- **Multiple testing.** The "revised" pairs configuration was chosen *after* seeing the ablation on the same period, so only the pre-specified configuration is a clean out-of-sample test. Even then, no Sharpe ratio difference between the rules is statistically significant.
-- **Model scope.** American options are priced under risk-neutral GBM only. Pricing under GARCH dynamics would need a risk-neutral GARCH (Duan, 1995); the LSM code already accepts any simulated paths.
+- **Futures frictions are modelled, not observed.** Lot sizes follow a contract-value rule (one lot is worth about Rs 7.5 lakh), rolls cost an assumed 4 bp per leg, margin is 20% of notional, and futures are assumed to move with the adjusted spot price (no basis risk). Historical lot sizes and futures prices would sharpen this.
+- **The point-in-time universe still starts from a candidate list chosen today,** and free data lacks some names that were delisted after mergers (Mindtree). It reduces survivorship bias rather than removing it.
+- **Option prices are model prices.** The GARCH prices use Duan's Gaussian risk-neutral dynamics and an assumed 6.5% interest rate; they are not calibrated to traded NIFTY options.
+- **Statistical power.** With about ten years of daily returns, a Sharpe ratio's standard error is around 0.35, so differences of a few tenths between rules are within noise.
 
 ## References
 
@@ -234,6 +313,8 @@ docs/guide/             study guide: guide.tex (prose), generated/ (numbers and 
 - Longstaff & Schwartz (2001), *Valuing American options by simulation*; Cox, Ross & Rubinstein (1979).
 - Broadie, Glasserman & Kou (1997), *A continuity correction for discrete barrier options*.
 - Kupiec (1995); Christoffersen (1998); Diebold & Mariano (1995).
+- Duan (1995), *The GARCH option pricing model*.
+- Bailey & López de Prado (2014), *The deflated Sharpe ratio*; Hansen (2005), *A test for superior predictive ability*; White (2000), *A reality check for data snooping*; Politis & Romano (1994), *The stationary bootstrap*.
 
 ---
 

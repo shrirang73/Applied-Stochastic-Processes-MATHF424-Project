@@ -851,5 +851,477 @@
       "hedge": 0.7614777195346255
     }
   ],
-  "runtime_seconds": 499.8
+  "multiple_testing": {
+    "n_trials": 15,
+    "best_full": "optimal bands | EWMA 60 d, stop none, r = 8",
+    "best_full_sharpe": 0.9028424015176637,
+    "psr_best": 0.9977632763522397,
+    "dsr_best": 0.9365870722969438,
+    "sr0_annual": 0.4179479302840779,
+    "spa_pvalue": 0.011,
+    "spa_pvalue_lower": 0.011,
+    "spa_pvalue_upper": 0.011,
+    "holdout_start": "2023-01-02",
+    "holdout_end": "2026-11-30",
+    "holdout_years": 3.8253968253968256,
+    "selection_start": "2017-01-18",
+    "chosen": "optimal bands | EWMA 60 d, stop none, r = 8",
+    "chosen_selection_sharpe": 1.1110885816858023,
+    "chosen_holdout_sharpe": 0.47163502360406423,
+    "chosen_holdout_se": 0.5389664585054639,
+    "prespecified_optimal_holdout_sharpe": -0.11326925081992545,
+    "prespecified_zscore_holdout_sharpe": 0.8051438782626862,
+    "rank_correlation": 0.38214285714285706,
+    "settings": {
+      "optimal bands | EWMA 60 d, stop none, r = 8": {
+        "full": 0.9028424015176637,
+        "selection": 1.1110885816858023,
+        "holdout": 0.47163502360406423
+      },
+      "optimal bands | EWMA 60 d, stop none, r = 2": {
+        "full": 0.8099529893501016,
+        "selection": 1.0857612267856196,
+        "holdout": 0.2117068247359017
+      },
+      "+/-2 sd rule | EWMA 120 d": {
+        "full": 0.837072883508401,
+        "selection": 1.0050913295557207,
+        "holdout": 0.5004191007504619
+      },
+      "+/-2 sd rule | EWMA 20 d": {
+        "full": 0.8106155897499282,
+        "selection": 1.0044328538805267,
+        "holdout": 0.3879038628910731
+      },
+      "+/-2 sd rule | EWMA 60 d": {
+        "full": 0.8449683811893317,
+        "selection": 0.9470695776897285,
+        "holdout": 0.668605203447096
+      },
+      "optimal bands | EWMA 120 d, stop none": {
+        "full": 0.8013524135841394,
+        "selection": 0.9344616367356954,
+        "holdout": 0.5416679253629134
+      },
+      "optimal bands | EWMA 60 d, stop none, r = 0.05": {
+        "full": 0.7278980607186951,
+        "selection": 0.9334078302694809,
+        "holdout": 0.2844700576955407
+      },
+      "optimal bands | EWMA 20 d, stop none": {
+        "full": 0.7403638500760327,
+        "selection": 0.8659048205784208,
+        "holdout": 0.49262212586651966
+      },
+      "optimal bands | EWMA 60 d, stop none": {
+        "full": 0.740875957471336,
+        "selection": 0.8381826295196071,
+        "holdout": 0.563724808715017
+      },
+      "+/-2 sd rule | fixed": {
+        "full": 0.7312506621314911,
+        "selection": 0.7237549091820963,
+        "holdout": 0.8051438782626862
+      },
+      "optimal bands | fixed, stop none": {
+        "full": 0.5824225186310651,
+        "selection": 0.6657455464115434,
+        "holdout": 0.42459502200579985
+      },
+      "optimal bands | EWMA 20 d, stop 3 sd": {
+        "full": 0.5362303886445381,
+        "selection": 0.5828390988871642,
+        "holdout": 0.460140251683535
+      },
+      "optimal bands | EWMA 60 d, stop 3 sd": {
+        "full": 0.3082101917241667,
+        "selection": 0.3731634776399268,
+        "holdout": 0.1731402171456692
+      },
+      "optimal bands | EWMA 120 d, stop 3 sd": {
+        "full": 0.24557426639381907,
+        "selection": 0.3388573154461988,
+        "holdout": 0.05681253439065332
+      },
+      "optimal bands | fixed, stop 3 sd": {
+        "full": 0.1582361060611825,
+        "selection": 0.2818402008062329,
+        "holdout": -0.11326925081992545
+      }
+    }
+  },
+  "garch_options": {
+    "alpha": 0.10299273708118525,
+    "beta": 0.8727718459136014,
+    "persistence": 0.9757645829947866,
+    "vol_now": 0.19666509466368856,
+    "vol_long_run": 0.1594014031484728,
+    "s0": 26150.5508,
+    "r": 0.065,
+    "n_paths": 50000,
+    "rows": [
+      {
+        "maturity (months)": 1.0,
+        "strike / spot": 0.9,
+        "GBM, current vol": 13.702436921864313,
+        "GBM, long-run vol": 3.0538075367446753,
+        "GARCH (LSM)": 17.447240925453475,
+        "GARCH s.e.": 0.6063349492155108,
+        "GARCH implied vol": 0.20487917162647093
+      },
+      {
+        "maturity (months)": 1.0,
+        "strike / spot": 0.95,
+        "GBM, current vol": 122.21109615613206,
+        "GBM, long-run vol": 62.45363168506266,
+        "GARCH (LSM)": 109.69575563344527,
+        "GARCH s.e.": 1.5279579450383292,
+        "GARCH implied vol": 0.1895096396886816
+      },
+      {
+        "maturity (months)": 1.0,
+        "strike / spot": 1.0,
+        "GBM, current vol": 533.6618749508526,
+        "GBM, long-run vol": 422.8727983791692,
+        "GARCH (LSM)": 484.8312872012906,
+        "GARCH s.e.": 2.9343562858890304,
+        "GARCH implied vol": 0.18028086401591714
+      },
+      {
+        "maturity (months)": 1.0,
+        "strike / spot": 1.05,
+        "GBM, current vol": 1396.9485848288332,
+        "GBM, long-run vol": 1333.605052766963,
+        "GARCH (LSM)": 1367.8013654951412,
+        "GARCH s.e.": 3.5988107460102015,
+        "GARCH implied vol": 0.18113639923257405
+      },
+      {
+        "maturity (months)": 1.0,
+        "strike / spot": 1.1,
+        "GBM, current vol": 2615.055080000002,
+        "GBM, long-run vol": 2615.055080000002,
+        "GARCH (LSM)": 2615.055080000002,
+        "GARCH s.e.": 1.766109912313076,
+        "GARCH implied vol": NaN
+      },
+      {
+        "maturity (months)": 3.0,
+        "strike / spot": 0.9,
+        "GBM, current vol": 129.2607141474574,
+        "GBM, long-run vol": 55.955915228469365,
+        "GARCH (LSM)": 103.38296103796338,
+        "GARCH s.e.": 1.7973985572590816,
+        "GARCH implied vol": 0.18497031310160306
+      },
+      {
+        "maturity (months)": 3.0,
+        "strike / spot": 0.95,
+        "GBM, current vol": 376.24196111704464,
+        "GBM, long-run vol": 232.7102815950174,
+        "GARCH (LSM)": 296.3676479600369,
+        "GARCH s.e.": 2.9468740992266906,
+        "GARCH implied vol": 0.1763899449683678
+      },
+      {
+        "maturity (months)": 3.0,
+        "strike / spot": 1.0,
+        "GBM, current vol": 858.6684174918747,
+        "GBM, long-run vol": 670.3755045048324,
+        "GARCH (LSM)": 727.5397941998433,
+        "GARCH s.e.": 4.188401611258315,
+        "GARCH implied vol": 0.17076594984060423
+      },
+      {
+        "maturity (months)": 3.0,
+        "strike / spot": 1.05,
+        "GBM, current vol": 1624.2552689604995,
+        "GBM, long-run vol": 1463.8773984285606,
+        "GARCH (LSM)": 1507.6245325519849,
+        "GARCH s.e.": 4.6417765494812055,
+        "GARCH implied vol": 0.1700352209292804
+      },
+      {
+        "maturity (months)": 3.0,
+        "strike / spot": 1.1,
+        "GBM, current vol": 2663.5257102983705,
+        "GBM, long-run vol": 2615.055080000002,
+        "GARCH (LSM)": 2621.7821046720896,
+        "GARCH s.e.": 2.8823619517202763,
+        "GARCH implied vol": 0.17282828768683844
+      },
+      {
+        "maturity (months)": 6.0,
+        "strike / spot": 0.9,
+        "GBM, current vol": 302.6530434012835,
+        "GBM, long-run vol": 156.95655799374148,
+        "GARCH (LSM)": 202.5730726607857,
+        "GARCH s.e.": 2.655262823162092,
+        "GARCH implied vol": 0.1720365114718083
+      },
+      {
+        "maturity (months)": 6.0,
+        "strike / spot": 0.95,
+        "GBM, current vol": 623.8507482135647,
+        "GBM, long-run vol": 406.5699753033007,
+        "GARCH (LSM)": 452.31109801503845,
+        "GARCH s.e.": 3.8799365276517923,
+        "GARCH implied vol": 0.16750391429744507
+      },
+      {
+        "maturity (months)": 6.0,
+        "strike / spot": 1.0,
+        "GBM, current vol": 1130.8624828387208,
+        "GBM, long-run vol": 871.0089595902136,
+        "GARCH (LSM)": 907.6868589351261,
+        "GARCH s.e.": 5.077200577231342,
+        "GARCH implied vol": 0.1647102540621083
+      },
+      {
+        "maturity (months)": 6.0,
+        "strike / spot": 1.05,
+        "GBM, current vol": 1850.2544308029865,
+        "GBM, long-run vol": 1607.0772745086858,
+        "GARCH (LSM)": 1636.1561210367986,
+        "GARCH s.e.": 5.602911045449892,
+        "GARCH implied vol": 0.16401368426905447
+      },
+      {
+        "maturity (months)": 6.0,
+        "strike / spot": 1.1,
+        "GBM, current vol": 2786.817128425534,
+        "GBM, long-run vol": 2640.4594015762727,
+        "GARCH (LSM)": 2657.0760671185944,
+        "GARCH s.e.": 4.876415080411629,
+        "GARCH implied vol": 0.16533918617055016
+      }
+    ]
+  },
+  "futures": {
+    "assumptions": {
+      "contract_value": 750000.0,
+      "roll_cost": 0.0004,
+      "margin_rate": 0.2
+    },
+    "rows": {
+      "Pre-specified: cash, constant weights": {
+        "optimal Sharpe": 0.1582361060611825,
+        "zscore Sharpe": 0.7312506621314911,
+        "optimal ann. return": 0.0058301968919374225,
+        "zscore ann. return": 0.029775062202990865
+      },
+      "Pre-specified: futures, no frictions": {
+        "optimal Sharpe": 0.2502393751310452,
+        "zscore Sharpe": 0.6827075718287803,
+        "optimal ann. return": 0.010163498309578634,
+        "zscore ann. return": 0.028456801419787903,
+        "optimal entries": 198.0,
+        "optimal skipped_share": 0.0,
+        "optimal median_hedge_error": 4.745576154263631e-10,
+        "optimal rolls_per_year": 24.0,
+        "optimal mean_margin_while_open": 0.2049204482198291,
+        "optimal peak_margin": 0.3286245968314292,
+        "zscore entries": 73.0,
+        "zscore skipped_share": 0.0,
+        "zscore median_hedge_error": 3.361515510391655e-10,
+        "zscore rolls_per_year": 20.379310344827587,
+        "zscore mean_margin_while_open": 0.20918436512976474,
+        "zscore peak_margin": 0.29657532506933393
+      },
+      "Pre-specified: futures, Rs 25 crore book": {
+        "optimal Sharpe": 0.2025708289630907,
+        "zscore Sharpe": 0.6425915779504218,
+        "optimal ann. return": 0.00803791073093163,
+        "zscore ann. return": 0.026700064459552753,
+        "optimal entries": 198.0,
+        "optimal skipped_share": 0.0,
+        "optimal median_hedge_error": 0.011485908365426178,
+        "optimal rolls_per_year": 24.0,
+        "optimal mean_margin_while_open": 0.2050088733800659,
+        "optimal peak_margin": 0.3253801360384,
+        "zscore entries": 73.0,
+        "zscore skipped_share": 0.0,
+        "zscore median_hedge_error": 0.010778235246187151,
+        "zscore rolls_per_year": 20.379310344827587,
+        "zscore mean_margin_while_open": 0.20890710191085465,
+        "zscore peak_margin": 0.297272239802
+      },
+      "Pre-specified: futures, Rs 5 crore book": {
+        "optimal Sharpe": 0.18431730761121767,
+        "zscore Sharpe": 0.6121661826292776,
+        "optimal ann. return": 0.0071228230445339324,
+        "zscore ann. return": 0.02488047476757549,
+        "optimal entries": 198.0,
+        "optimal skipped_share": 0.010101010101010102,
+        "optimal median_hedge_error": 0.05856892724926016,
+        "optimal rolls_per_year": 23.48275862068966,
+        "optimal mean_margin_while_open": 0.2041316130829935,
+        "optimal peak_margin": 0.34130699556800004,
+        "zscore entries": 73.0,
+        "zscore skipped_share": 0.0136986301369863,
+        "zscore median_hedge_error": 0.06851293755246335,
+        "zscore rolls_per_year": 20.17241379310345,
+        "zscore mean_margin_while_open": 0.20719179165270515,
+        "zscore peak_margin": 0.29318846292000006
+      },
+      "Pre-specified: futures, Rs 1 crore book": {
+        "optimal Sharpe": 0.1133808739290627,
+        "zscore Sharpe": 0.5652087856023547,
+        "optimal ann. return": 0.004042704348220072,
+        "zscore ann. return": 0.023660706903931628,
+        "optimal entries": 198.0,
+        "optimal skipped_share": 0.07575757575757576,
+        "optimal median_hedge_error": 0.21888664417814208,
+        "optimal rolls_per_year": 22.03448275862069,
+        "optimal mean_margin_while_open": 0.21125993581048708,
+        "optimal peak_margin": 0.31763480324000004,
+        "zscore entries": 73.0,
+        "zscore skipped_share": 0.0547945205479452,
+        "zscore median_hedge_error": 0.22125765886422,
+        "zscore rolls_per_year": 19.655172413793103,
+        "zscore mean_margin_while_open": 0.20987391713030606,
+        "zscore peak_margin": 0.31064049709999997
+      },
+      "Revised: cash, constant weights": {
+        "optimal Sharpe": 0.740875957471336,
+        "zscore Sharpe": 0.8449683811893317,
+        "optimal ann. return": 0.03510177674724524,
+        "zscore ann. return": 0.03279779777479108
+      },
+      "Revised: futures, no frictions": {
+        "optimal Sharpe": 0.7799053527108143,
+        "zscore Sharpe": 0.8069592539025569,
+        "optimal ann. return": 0.038265726047366666,
+        "zscore ann. return": 0.03154452532613994,
+        "optimal entries": 78.0,
+        "optimal skipped_share": 0.0,
+        "optimal median_hedge_error": 2.8576940813707097e-10,
+        "optimal rolls_per_year": 28.24137931034483,
+        "optimal mean_margin_while_open": 0.20802038721278313,
+        "optimal peak_margin": 0.3286245968314292,
+        "zscore entries": 84.0,
+        "zscore skipped_share": 0.0,
+        "zscore median_hedge_error": 3.500679746082369e-10,
+        "zscore rolls_per_year": 15.310344827586208,
+        "zscore mean_margin_while_open": 0.20684467723589922,
+        "zscore peak_margin": 0.29657532506933393
+      },
+      "Revised: futures, Rs 25 crore book": {
+        "optimal Sharpe": 0.7339747702399643,
+        "zscore Sharpe": 0.7759882546782679,
+        "optimal ann. return": 0.03581236413215594,
+        "zscore ann. return": 0.030270593320045114,
+        "optimal entries": 78.0,
+        "optimal skipped_share": 0.0,
+        "optimal median_hedge_error": 0.009359584405054189,
+        "optimal rolls_per_year": 28.24137931034483,
+        "optimal mean_margin_while_open": 0.2080496148757098,
+        "optimal peak_margin": 0.3253801360384,
+        "zscore entries": 84.0,
+        "zscore skipped_share": 0.0,
+        "zscore median_hedge_error": 0.010563376198654995,
+        "zscore rolls_per_year": 15.310344827586208,
+        "zscore mean_margin_while_open": 0.2067655657177918,
+        "zscore peak_margin": 0.297272239802
+      },
+      "Revised: futures, Rs 5 crore book": {
+        "optimal Sharpe": 0.7237793836225193,
+        "zscore Sharpe": 0.7818727251319869,
+        "optimal ann. return": 0.03491362104240814,
+        "zscore ann. return": 0.030188998393303912,
+        "optimal entries": 78.0,
+        "optimal skipped_share": 0.01282051282051282,
+        "optimal median_hedge_error": 0.05030453514165534,
+        "optimal rolls_per_year": 27.724137931034484,
+        "optimal mean_margin_while_open": 0.20761039174193038,
+        "optimal peak_margin": 0.34130699556800004,
+        "zscore entries": 84.0,
+        "zscore skipped_share": 0.011904761904761904,
+        "zscore median_hedge_error": 0.05065800120851405,
+        "zscore rolls_per_year": 15.10344827586207,
+        "zscore mean_margin_while_open": 0.20810498296157273,
+        "zscore peak_margin": 0.303854610312
+      },
+      "Revised: futures, Rs 1 crore book": {
+        "optimal Sharpe": 0.6892193522085304,
+        "zscore Sharpe": 0.7987842298248662,
+        "optimal ann. return": 0.03451655780122653,
+        "zscore ann. return": 0.032540685685408466,
+        "optimal entries": 78.0,
+        "optimal skipped_share": 0.05128205128205128,
+        "optimal median_hedge_error": 0.2126856489510897,
+        "optimal rolls_per_year": 26.48275862068966,
+        "optimal mean_margin_while_open": 0.21152434402420994,
+        "optimal peak_margin": 0.31763480324000004,
+        "zscore entries": 84.0,
+        "zscore skipped_share": 0.023809523809523808,
+        "zscore median_hedge_error": 0.21089336344677673,
+        "zscore rolls_per_year": 14.793103448275863,
+        "zscore mean_margin_while_open": 0.21028069852389747,
+        "zscore peak_margin": 0.31064049709999997
+      }
+    }
+  },
+  "survivorship": {
+    "rows": {
+      "Pre-specified: today's 20 stocks": {
+        "optimal sharpe": 0.15321993247853877,
+        "optimal ann_return": 0.0056171508098001866,
+        "zscore sharpe": 0.731250708779321,
+        "zscore ann_return": 0.029775050673197523
+      },
+      "Revised: today's 20 stocks": {
+        "optimal sharpe": 0.7408760430208572,
+        "optimal ann_return": 0.03510177208017318,
+        "zscore sharpe": 0.8449690521952199,
+        "zscore ann_return": 0.03279780895067441
+      },
+      "Pre-specified: today's 20, each pair regressed the other way": {
+        "optimal sharpe": 0.39391518186242497,
+        "optimal ann_return": 0.015360099014870787,
+        "zscore sharpe": 0.7431178521469715,
+        "zscore ann_return": 0.02793437619706407
+      },
+      "Revised: today's 20, each pair regressed the other way": {
+        "optimal sharpe": 0.6383688140588589,
+        "optimal ann_return": 0.027944456351440827,
+        "zscore sharpe": 0.947499893692649,
+        "zscore ann_return": 0.03417048922634858
+      },
+      "Pre-specified: point-in-time universe": {
+        "optimal sharpe": 0.18680804565539055,
+        "optimal ann_return": 0.006782059414499164,
+        "zscore sharpe": 0.461615408053509,
+        "zscore ann_return": 0.01736611215376227
+      },
+      "Revised: point-in-time universe": {
+        "optimal sharpe": 0.4522894539124906,
+        "optimal ann_return": 0.02007688572327626,
+        "zscore sharpe": 0.7506195937432586,
+        "zscore ann_return": 0.026240434639853927
+      }
+    },
+    "control_max_sharpe_gap": 0.005016173582643724,
+    "n_formation_dates": 20,
+    "distinct_stocks": 30,
+    "outside_names": {
+      "TATAMOTORS": 18,
+      "TATACONSUM": 11,
+      "YESBANK": 8,
+      "ASHOKLEY": 8,
+      "VBL": 7,
+      "COFORGE": 4,
+      "GODREJCP": 3,
+      "INDUSINDBK": 3,
+      "MARICO": 1,
+      "PERSISTENT": 1
+    },
+    "outside_slot_share": 0.16,
+    "pair_windows": 56,
+    "pair_windows_with_outside_names": 8,
+    "missing": [
+      "MINDTREE"
+    ]
+  },
+  "runtime_seconds": 2813.1
 }

@@ -235,7 +235,126 @@ def build_macros(r: dict) -> str:
     add("SensLowREntry", f(se_["r = 0.05"]["mean entry (sd)"], 1))
     add("CostThirtyOpt", f(se_["cost 30 bp"]["optimal Sharpe"], 2))
     add("CostThirtyZ", f(se_["cost 30 bp"]["+/-2 sd Sharpe"], 2))
+
+    mt = r["multiple_testing"]
+    add("MtN", str(mt["n_trials"]))
+    add("MtBest", setting_label(mt["best_full"]))
+    add("MtBestSharpe", f(mt["best_full_sharpe"], 2))
+    add("MtPSR", f(mt["psr_best"], 3))
+    add("MtDSR", f(mt["dsr_best"], 3))
+    add("MtSRzero", f(mt["sr0_annual"], 2))
+    add("MtSPA", f(mt["spa_pvalue"], 3))
+    add("MtSPALo", f(mt["spa_pvalue_lower"], 3))
+    add("MtSPAHi", f(mt["spa_pvalue_upper"], 3))
+    add("MtSelStart", mt["selection_start"][:4])
+    add("MtHoldStart", mt["holdout_start"][:4])
+    add("MtHoldYears", f(mt["holdout_years"], 1))
+    add("MtChosen", setting_label(mt["chosen"]))
+    add("MtChosenSel", f(mt["chosen_selection_sharpe"], 2))
+    add("MtChosenHold", f(mt["chosen_holdout_sharpe"], 2))
+    add("MtChosenHoldSE", f(mt["chosen_holdout_se"], 2))
+    add("MtPreOptHold", f(mt["prespecified_optimal_holdout_sharpe"], 2))
+    add("MtPreZHold", f(mt["prespecified_zscore_holdout_sharpe"], 2))
+    add("MtRankCorr", f(mt["rank_correlation"], 2))
+
+    go = r["garch_options"]
+    iv = {(int(row["maturity (months)"]), round(row["strike / spot"], 2)): row["GARCH implied vol"] for row in go["rows"]}
+    add("GoAlpha", f(go["alpha"], 3))
+    add("GoBeta", f(go["beta"], 3))
+    add("GoPersist", f(go["persistence"], 3))
+    add("GoVolNow", pct(go["vol_now"]))
+    add("GoVolLR", pct(go["vol_long_run"]))
+    add("GoPaths", intc(go["n_paths"]))
+    add("GoSpot", intc(go["s0"]))
+    for months, word in ((1, "One"), (3, "Three"), (6, "Six")):
+        add(f"GoIvAtm{word}", pct(iv[(months, 1.0)]))
+    add("GoIvLowThree", pct(iv[(3, 0.9)]))
+    add("GoIvHighThree", pct(iv[(3, 1.1)]))
+    add("GoFinding", garch_option_finding(go, iv))
+
+    fu = r["futures"]["rows"]
+    fa = r["futures"]["assumptions"]
+    add("FuLotValue", f(fa["contract_value"] / 1e5, 1))
+    add("FuRollBp", f(fa["roll_cost"] * 1e4, 0))
+    add("FuMarginRate", pct(fa["margin_rate"], 0))
+    for cname, cshort in (("Pre-specified", "Pre"), ("Revised", "Rev")):
+        for vname, vshort in (("cash, constant weights", "Cash"), ("futures, no frictions", "NoFric"), ("futures, Rs 25 crore book", "TwentyFive"), ("futures, Rs 5 crore book", "Five"), ("futures, Rs 1 crore book", "One")):
+            row = fu[f"{cname}: {vname}"]
+            add(f"Fu{cshort}{vshort}Opt", f(row["optimal Sharpe"], 2))
+            add(f"Fu{cshort}{vshort}Z", f(row["zscore Sharpe"], 2))
+            if vshort in ("TwentyFive", "Five", "One"):
+                add(f"Fu{cshort}{vshort}SkipZ", pct(row["zscore skipped_share"], 0))
+                add(f"Fu{cshort}{vshort}SkipOpt", pct(row["optimal skipped_share"], 0))
+                add(f"Fu{cshort}{vshort}HedgeZ", pct(row["zscore median_hedge_error"], 0))
+    rev_big = fu["Revised: futures, Rs 25 crore book"]
+    add("FuRollsYear", f(rev_big["zscore rolls_per_year"], 0))
+    add("FuMarginOpen", pct(rev_big["zscore mean_margin_while_open"], 0))
+    rev_futures = [fu[f"Revised: futures, Rs {b} crore book"][f"{s} Sharpe"] for b in (25, 5, 1) for s in ("optimal", "zscore")]
+    add("FuRevRange", f"{min(rev_futures):.2f}--{max(rev_futures):.2f}")
+
+    sv = r["survivorship"]
+    add("SvDates", str(sv["n_formation_dates"]))
+    add("SvDistinct", str(sv["distinct_stocks"]))
+    add("SvOutsideN", str(len(sv["outside_names"])))
+    add("SvOutsideShare", pct(sv["outside_slot_share"], 0))
+    add("SvPairs", str(sv["pair_windows"]))
+    add("SvPairsOut", str(sv["pair_windows_with_outside_names"]))
+    add("SvTopNames", esc(", ".join(f"{k} ({v})" for k, v in list(sv["outside_names"].items())[:5])))
+    add("SvMissing", esc(", ".join(sv["missing"]) or "none"))
+    add("SvControlGap", f(sv["control_max_sharpe_gap"], 3))
+    for cname, cshort in (("Pre-specified", "Pre"), ("Revised", "Rev")):
+        for uname, ushort in (("today's 20 stocks", "Today"), ("today's 20, each pair regressed the other way", "Flip"), ("point-in-time universe", "Pit")):
+            row = sv["rows"][f"{cname}: {uname}"]
+            add(f"Sv{cshort}{ushort}Opt", f(row["optimal sharpe"], 2))
+            add(f"Sv{cshort}{ushort}Z", f(row["zscore sharpe"], 2))
     return "\n".join(m) + "\n"
+
+
+def garch_option_finding(go: dict, iv: dict) -> str:
+    """The guide's GARCH-options finding, worded from the results so it cannot contradict them."""
+    above = go["vol_now"] > go["vol_long_run"]
+    s = (
+        rf"Gaussian GARCH on NIFTY: $\alpha={f(go['alpha'], 3)}$, $\beta={f(go['beta'], 3)}$. Volatility today is "
+        rf"{pct(go['vol_now'])}, {'above' if above else 'below'} its long-run level of {pct(go['vol_long_run'])}, so GARCH "
+        rf"expects it to {'fall' if above else 'rise'} over an option's life: the at-the-money implied volatility is "
+        rf"{pct(iv[(1, 1.0)])} at one month, {pct(iv[(3, 1.0)])} at three and {pct(iv[(6, 1.0)])} at six. "
+    )
+    rows = [row for row in go["rows"] if math.isfinite(row["GARCH implied vol"])]
+    between = all(
+        min(row["GBM, current vol"], row["GBM, long-run vol"]) - 2 * row["GARCH s.e."]
+        <= row["GARCH (LSM)"]
+        <= max(row["GBM, current vol"], row["GBM, long-run vol"]) + 2 * row["GARCH s.e."]
+        for row in rows
+    )
+    if between:
+        s += "Every GARCH price lies between GBM at today's volatility and GBM at the long-run volatility. "
+    short_otm = next(row for row in go["rows"] if int(row["maturity (months)"]) == 1 and round(row["strike / spot"], 2) == 0.9)
+    if short_otm["GARCH (LSM)"] - 2 * short_otm["GARCH s.e."] > max(short_otm["GBM, current vol"], short_otm["GBM, long-run vol"]):
+        s += (
+            rf"A one-month put 10\% out of the money is worth {f(short_otm['GARCH (LSM)'], 1)} index points under GARCH, more "
+            rf"than under GBM even at today's volatility ({f(short_otm['GBM, current vol'], 1)}). "
+        )
+    lo, mid, hi = iv[(3, 0.9)], iv[(3, 1.0)], iv[(3, 1.1)]
+    if lo > mid and hi > mid:
+        shape = "a smile, steeper on the downside" if lo - mid > 2 * (hi - mid) else "a smile"
+    else:
+        shape = "a downward skew" if lo > hi else "an upward skew"
+    s += (
+        rf"Across strikes at three months it runs from {pct(lo)} (90\% strike) through {pct(mid)} at the money to "
+        rf"{pct(hi)} (110\%): {shape}. Volatility that changes over time fattens the tails of returns over several days, "
+        "which a single GBM volatility cannot do."
+    )
+    return s
+
+
+def setting_label(name: str) -> str:
+    """'optimal bands | EWMA 60 d, stop none, r = 8' -> 'Optimal bands: EWMA 60 d, no stop, $r=8$' (LaTeX)."""
+    s = name.replace("+/-2 sd rule", r"$\pm2\sigma$ rule").replace("optimal bands", "Optimal bands").replace(" | ", ": ")
+    s = s.replace("stop none", "no stop").replace("stop 3 sd", r"3$\sigma$ stop")
+    if ", r = " in s:
+        head, rr = s.rsplit(", r = ", 1)
+        s = f"{head}, $r={rr}$"
+    return s
 
 
 def build_tables(r: dict) -> dict[str, str]:
@@ -359,6 +478,49 @@ def build_tables(r: dict) -> dict[str, str]:
     )
     rows = [[esc(k.replace("cost ", "")), f(v["optimal Sharpe"], 2), f(v["+/-2 sd Sharpe"], 2)] for k, v in se_.items() if k.startswith("cost")]
     t["tab_sens_cost"] = table("lrr", [hdr("Cost", "per leg", align="l"), hdr("Optimal", "Sharpe"), hdr(r"$\pm2\sigma$", "Sharpe")], rows)
+    mt = r["multiple_testing"]
+    t["tab_mt"] = table(
+        "lrrr",
+        ["Setting", hdr("Sharpe", "full period"), hdr("Sharpe", f"{mt['selection_start'][:4]}--{int(mt['holdout_start'][:4]) - 1}"), hdr("Sharpe", f"{mt['holdout_start'][:4]}--{mt['holdout_end'][:4]}")],
+        [[setting_label(k) + (r" $\leftarrow$" if k == mt["chosen"] else ""), f(v["full"], 2), f(v["selection"], 2), f(v["holdout"], 2)] for k, v in mt["settings"].items()],
+        r"Sorted by the selection-period Sharpe ratio; $\leftarrow$ marks the setting that period would choose.",
+    )
+
+    go = r["garch_options"]
+    t["tab_go"] = table(
+        "rrrrrr",
+        [hdr("Maturity", "(months)"), hdr("Strike", "/ spot"), hdr("GBM,", "today's vol"), hdr("GBM,", "long-run vol"), hdr("GARCH", r"$\pm$ s.e."), hdr("GARCH", "implied vol")],
+        [
+            [str(int(row["maturity (months)"])), f(row["strike / spot"], 2), f(row["GBM, current vol"], 1), f(row["GBM, long-run vol"], 1), f"{f(row['GARCH (LSM)'], 1)} $\\pm$ {f(row['GARCH s.e.'], 1)}", pct(row["GARCH implied vol"]) if math.isfinite(row["GARCH implied vol"]) else "--"]
+            for row in go["rows"]
+        ],
+        "American put prices in index points. Implied vol: the constant volatility at which the CRR lattice matches the GARCH price; "
+        "-- where exercising at once is optimal, so no volatility matches.",
+    )
+
+    fu = r["futures"]["rows"]
+
+    def fu_cell(row: dict, key: str, fn) -> str:
+        return fn(row[key]) if key in row else "--"
+
+    t["tab_fu"] = table(
+        "lrrrrr",
+        [hdr("Configuration:", "execution", align="l"), hdr("Optimal", "Sharpe"), hdr(r"$\pm2\sigma$", "Sharpe"), hdr("Entries", "skipped"), hdr("Median", "hedge error"), hdr("Margin while", "open")],
+        [
+            [esc(k), f(v["optimal Sharpe"], 2), f(v["zscore Sharpe"], 2), fu_cell(v, "zscore skipped_share", lambda x: pct(x, 0)), fu_cell(v, "zscore median_hedge_error", lambda x: pct(x, 0)), fu_cell(v, "zscore mean_margin_while_open", lambda x: pct(x, 0))]
+            for k, v in fu.items()
+        ],
+        r"Skipped entries, hedge error and margin (share of the pair's capital) are for the $\pm2\sigma$ rule.",
+    )
+
+    sv = r["survivorship"]["rows"]
+    t["tab_sv"] = table(
+        "lrrrr",
+        [hdr("Configuration:", "universe", align="l"), hdr("Optimal", "Sharpe"), hdr("Optimal", "ann. return"), hdr(r"$\pm2\sigma$", "Sharpe"), hdr(r"$\pm2\sigma$", "ann. return")],
+        [[esc(k.replace("each pair regressed the other way", "reversed pairs").replace(" stocks", "").replace(" universe", "")), f(v["optimal sharpe"], 2), pct(v["optimal ann_return"]), f(v["zscore sharpe"], 2), pct(v["zscore ann_return"])] for k, v in sv.items()],
+        "All rows use the same freshly downloaded prices; reversed pairs: every Engle--Granger regression run the other way round.",
+    )
+
     t["tab_pairs_top"] = table(
         "lrrr",
         ["Pair", hdr("Windows", "selected"), hdr("Median half-life", "(days)"), hdr("Median", "hedge ratio")],

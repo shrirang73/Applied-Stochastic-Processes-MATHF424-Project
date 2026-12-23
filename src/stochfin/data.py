@@ -29,6 +29,25 @@ PAIR_UNIVERSE = {
 }
 DEFAULT_START = "2015-01-01"
 
+# Survivorship check: the candidates per sector are today's pairs stocks plus large, liquid names
+# from the same sectors that later fell sharply, shrank or were merged away. At each formation date the
+# backtest keeps the most-traded five using only data available then (see backtest.point_in_time_groups).
+PIT_CANDIDATES = {
+    "banks": PAIR_UNIVERSE["banks"]
+    + ["INDUSINDBK.NS", "YESBANK.NS", "BANKBARODA.NS", "PNB.NS", "CANBK.NS", "FEDERALBNK.NS", "IDFCFIRSTB.NS", "BANDHANBNK.NS", "RBLBANK.NS", "AUBANK.NS"],
+    "it": PAIR_UNIVERSE["it"] + ["LTIM.NS", "MINDTREE.NS", "MPHASIS.NS", "PERSISTENT.NS", "COFORGE.NS", "OFSS.NS", "LTTS.NS"],
+    "auto": PAIR_UNIVERSE["auto"]
+    + ["TATAMOTORS.NS", "ASHOKLEY.NS", "TVSMOTOR.NS", "BOSCHLTD.NS", "MOTHERSON.NS", "BHARATFORG.NS", "APOLLOTYRE.NS", "MRF.NS"],
+    "fmcg": PAIR_UNIVERSE["fmcg"] + ["COLPAL.NS", "MARICO.NS", "GODREJCP.NS", "TATACONSUM.NS", "UBL.NS", "EMAMILTD.NS", "VBL.NS", "PGHH.NS"],
+}
+PIT_PRICES_CSV = DATA_DIR / "nse_pit_prices.csv"
+PIT_VOLUMES_CSV = DATA_DIR / "nse_pit_volumes.csv"
+# Yahoo symbols for candidates whose NSE symbol changed; their series are stored under the names above.
+PIT_YAHOO_SYMBOLS = {"TATAMOTORS.NS": "TMPV.NS", "LTIM.NS": "LTM.NS"}
+# Last usable close for a series broken by a corporate action Yahoo does not adjust for: the Tata Motors
+# demerger (record date 14 Oct 2025) shows as a -51% one-day move. A pair trader would exit beforehand.
+PIT_LAST_DATE = {"TATAMOTORS.NS": "2025-10-13"}
+
 
 def all_tickers() -> list[str]:
     tickers = [INDEX, *SINGLE_STOCKS]
@@ -77,6 +96,34 @@ def load_prices(path: Path = PRICES_CSV, tickers: list[str] | None = None) -> pd
         prices = prices[tickers]
     assert prices.index.is_monotonic_increasing
     return prices
+
+
+def fetch_pit_universe(start: str = DEFAULT_START, end: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Download adjusted closes and daily volumes for every survivorship-check candidate and cache them."""
+    import yfinance as yf
+
+    tickers = sorted({t for names in PIT_CANDIDATES.values() for t in names})
+    symbols = {PIT_YAHOO_SYMBOLS.get(t, t): t for t in tickers}
+    raw = yf.download(sorted(symbols), start=start, end=end, auto_adjust=True, progress=False)
+    closes = clean_prices(raw["Close"].rename(columns=symbols)).dropna(axis=1, how="all")
+    volumes = raw["Volume"].rename(columns=symbols).reindex(index=closes.index, columns=closes.columns)
+    PIT_PRICES_CSV.parent.mkdir(parents=True, exist_ok=True)
+    closes.to_csv(PIT_PRICES_CSV, float_format="%.4f")
+    volumes.to_csv(PIT_VOLUMES_CSV, float_format="%.0f")
+    return closes, volumes
+
+
+def load_pit_universe() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Cached survivorship-check data (run ``scripts/fetch_data.py --pit`` to refresh it)."""
+    if not PIT_PRICES_CSV.exists():
+        raise FileNotFoundError(f"{PIT_PRICES_CSV} not found; run `python scripts/fetch_data.py --pit` first")
+    closes = clean_prices(pd.read_csv(PIT_PRICES_CSV, index_col=0, parse_dates=True))
+    for ticker, last in PIT_LAST_DATE.items():
+        if ticker in closes:
+            closes.loc[closes.index > pd.Timestamp(last), ticker] = np.nan
+    volumes = pd.read_csv(PIT_VOLUMES_CSV, index_col=0, parse_dates=True).reindex(index=closes.index, columns=closes.columns)
+    assert closes.index.is_monotonic_increasing
+    return closes, volumes
 
 
 def load_nse_quote_csv(path: Path | str) -> pd.Series:

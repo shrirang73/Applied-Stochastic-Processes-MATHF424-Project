@@ -187,12 +187,54 @@ def precompute_selections(
     }
 
 
+def point_in_time_groups(
+    prices: pd.DataFrame, volumes: pd.DataFrame, candidates: dict[str, list[str]], end: int, cfg: BacktestConfig, top_n: int = 5
+) -> dict[str, list[str]]:
+    """The ``top_n`` most-traded candidates per sector, judged only on the formation window ending at row ``end``.
+
+    Traded value is the average of close x volume over the window. A stock qualifies if it has prices on
+    at least 90% of the window's days, including its last day (so it is still listed when trading starts).
+    The chosen stocks keep their order in the candidate list: Engle-Granger regresses the first stock of a
+    pair on the second, and the result depends on that choice, so ordering by traded value would change
+    the pairs for reasons that have nothing to do with the universe.
+    """
+    px = prices.iloc[end - cfg.formation_days : end]
+    value = (px * volumes.iloc[end - cfg.formation_days : end]).mean()
+    groups = {}
+    for sector, names in candidates.items():
+        ok = [
+            t
+            for t in names
+            if t in px and px[t].notna().mean() >= 0.9 and np.isfinite(px[t].iloc[-1]) and np.isfinite(value.get(t, np.nan))
+        ]
+        chosen = set(sorted(ok, key=lambda t: -value[t])[:top_n])
+        groups[sector] = [t for t in names if t in chosen]
+    return groups
+
+
+def precompute_point_in_time_selections(
+    prices: pd.DataFrame, volumes: pd.DataFrame, candidates: dict[str, list[str]], cfg: BacktestConfig, top_n: int = 5
+) -> tuple[dict[int, list[PairSpec]], dict[int, dict[str, list[str]]]]:
+    """Pair selections from a universe rebuilt at every formation date, and the universes themselves."""
+    log_p = np.log(prices)
+    selections, universes = {}, {}
+    for start in window_starts(len(prices), cfg):
+        universes[start] = point_in_time_groups(prices, volumes, candidates, start, cfg, top_n)
+        window = log_p.iloc[start - cfg.formation_days : start]
+        selections[start] = select_pairs(window, candidate_pairs(universes[start]), cfg)
+    return selections, universes
+
+
 def walk_forward(
     prices: pd.DataFrame,
     groups: dict[str, list[str]],
     cfg: BacktestConfig,
     selections: dict[int, list[PairSpec]] | None = None,
+    executions: dict | None = None,
 ) -> BacktestResult:
+    """Run both rules over every window. ``executions`` optionally maps each rule ("optimal",
+    "zscore") to an execution model with a ``pair_returns`` method, e.g. futures trading;
+    by default trades are cash positions with constant weights."""
     log_p = np.log(prices)
     n = len(prices)
     if selections is None:
@@ -234,7 +276,8 @@ def walk_forward(
             )
             for s in strategies:
                 pos = positions_from_bands(spread, bands[s])
-                r = pair_returns(px, spec, pos, cfg.cost_rate).iloc[1:]
+                pnl = pair_returns if executions is None else executions[s].pair_returns
+                r = pnl(px, spec, pos, cfg.cost_rate).iloc[1:]
                 window[s] += r / cfg.max_pairs  # equal capital slots; unused slots stay in cash
                 prev = np.concatenate([[0.0], pos[:-1]])
                 entries = int(((pos != 0) & (prev != pos)).sum())

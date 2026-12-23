@@ -179,3 +179,97 @@ Pre-specified = fixed formation mean with a 3 sd stop-loss; Revised = spread mea
 | ICICIBANK/SBIN | 3 | 15.26 | 0.76 |
 
 ![Pairs trading equity curves](figures/08_pairs_equity.png)
+
+
+## 7. Multiple testing: is the best pairs setting just luck?
+
+15 distinct settings were tried (the ablation grid and the discount-rate sweep). The best over the full period is 'optimal bands | EWMA 60 d, stop none, r = 8' with Sharpe 0.90. Its probabilistic Sharpe ratio (P(true Sharpe > 0)) is 0.998; deflated for 15 trials (benchmark Sharpe 0.42 a year) it is 0.937. Hansen's SPA test of 'no setting beats cash' gives p = 0.011 (bounds 0.011 to 0.011; stationary bootstrap, mean block 10 days).
+
+Hold-out: choosing on data before 2023-01-01 picks 'optimal bands | EWMA 60 d, stop none, r = 8' (Sharpe 1.11); on the 3.8-year hold-out it earns 0.47 (standard error about 0.54). The rank correlation between selection-period and hold-out Sharpe across settings is 0.38.
+
+**Every setting tried, ranked on the selection period**
+
+| setting | Sharpe, full period | Sharpe 2017-2022 (selection) | Sharpe 2023-2026 (hold-out) |
+|:--|--:|--:|--:|
+| optimal bands | EWMA 60 d, stop none, r = 8 | 0.90 | 1.11 | 0.47 |
+| optimal bands | EWMA 60 d, stop none, r = 2 | 0.81 | 1.09 | 0.21 |
+| +/-2 sd rule | EWMA 120 d | 0.84 | 1.01 | 0.50 |
+| +/-2 sd rule | EWMA 20 d | 0.81 | 1.00 | 0.39 |
+| +/-2 sd rule | EWMA 60 d | 0.84 | 0.95 | 0.67 |
+| optimal bands | EWMA 120 d, stop none | 0.80 | 0.93 | 0.54 |
+| optimal bands | EWMA 60 d, stop none, r = 0.05 | 0.73 | 0.93 | 0.28 |
+| optimal bands | EWMA 20 d, stop none | 0.74 | 0.87 | 0.49 |
+| optimal bands | EWMA 60 d, stop none | 0.74 | 0.84 | 0.56 |
+| +/-2 sd rule | fixed | 0.73 | 0.72 | 0.81 |
+| optimal bands | fixed, stop none | 0.58 | 0.67 | 0.42 |
+| optimal bands | EWMA 20 d, stop 3 sd | 0.54 | 0.58 | 0.46 |
+| optimal bands | EWMA 60 d, stop 3 sd | 0.31 | 0.37 | 0.17 |
+| optimal bands | EWMA 120 d, stop 3 sd | 0.25 | 0.34 | 0.06 |
+| optimal bands | fixed, stop 3 sd | 0.16 | 0.28 | -0.11 |
+
+![Selection-period vs hold-out Sharpe](figures/09_multiple_testing.png)
+
+
+## 8. American puts under risk-neutral GARCH (Duan, 1995)
+
+Gaussian GARCH(1,1) fitted to NIFTY: alpha 0.103, beta 0.873 (persistence 0.976). Volatility today 19.7%, long-run 15.9%. NIFTY 26,151, r = 6.5%, daily exercise, 50,000 risk-neutral paths to learn the exercise rule and 50,000 fresh paths to price it. At the money, the GARCH-implied volatility is 18.0% at 1 month, 17.1% at 3 and 16.5% at 6. Today's volatility is above its long-run level, so GARCH expects it to fall over the option's life. Across strikes at 3 months it runs from 18.5% (90%) to 17.3% (110%). A dash means immediate exercise is optimal, so no volatility matches the price.
+
+**NIFTY American put prices (index points) and the GBM volatility that matches each GARCH price**
+
+|  | GBM, current vol | GBM, long-run vol | GARCH (LSM) | GARCH s.e. | GARCH implied vol |
+|:--|--:|--:|--:|--:|--:|
+| (1, 0.9) | 13.702 | 3.054 | 17.447 | 0.606 | 0.205 |
+| (1, 0.95) | 122.211 | 62.454 | 109.696 | 1.528 | 0.190 |
+| (1, 1.0) | 533.662 | 422.873 | 484.831 | 2.934 | 0.180 |
+| (1, 1.05) | 1396.949 | 1333.605 | 1367.801 | 3.599 | 0.181 |
+| (1, 1.1) | 2615.055 | 2615.055 | 2615.055 | 1.766 | - |
+| (3, 0.9) | 129.261 | 55.956 | 103.383 | 1.797 | 0.185 |
+| (3, 0.95) | 376.242 | 232.710 | 296.368 | 2.947 | 0.176 |
+| (3, 1.0) | 858.668 | 670.376 | 727.540 | 4.188 | 0.171 |
+| (3, 1.05) | 1624.255 | 1463.877 | 1507.625 | 4.642 | 0.170 |
+| (3, 1.1) | 2663.526 | 2615.055 | 2621.782 | 2.882 | 0.173 |
+| (6, 0.9) | 302.653 | 156.957 | 202.573 | 2.655 | 0.172 |
+| (6, 0.95) | 623.851 | 406.570 | 452.311 | 3.880 | 0.168 |
+| (6, 1.0) | 1130.862 | 871.009 | 907.687 | 5.077 | 0.165 |
+| (6, 1.05) | 1850.254 | 1607.077 | 1636.156 | 5.603 | 0.164 |
+| (6, 1.1) | 2786.817 | 2640.459 | 2657.076 | 4.876 | 0.165 |
+
+![GARCH-implied volatility of NIFTY American puts](figures/10_garch_implied_vol.png)
+
+
+## 9. Trading the pairs with single-stock futures
+
+Assumptions: one lot is worth about Rs 7.5 lakh when lot sizes are set at each window start; open positions roll on the last trading day of each month at 4 bp per leg; initial margin 20% of notional; 10 bp per leg per trade as before; the book is split into 5 equal pair slots. Futures are assumed to move with the adjusted spot price (no basis risk).
+
+**The same signals traded as cash positions and as futures (skip, hedge-error, roll and margin columns for the +/-2 sd rule)**
+
+| configuration: execution | optimal Sharpe | zscore Sharpe | optimal ann. return | zscore ann. return | zscore skipped_share | zscore median_hedge_error | zscore rolls_per_year | zscore mean_margin_while_open |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| Pre-specified: cash, constant weights | 0.158 | 0.731 | 0.006 | 0.030 | - | - | - | - |
+| Pre-specified: futures, no frictions | 0.250 | 0.683 | 0.010 | 0.028 | 0.000 | 0.000 | 20.379 | 0.209 |
+| Pre-specified: futures, Rs 25 crore book | 0.203 | 0.643 | 0.008 | 0.027 | 0.000 | 0.011 | 20.379 | 0.209 |
+| Pre-specified: futures, Rs 5 crore book | 0.184 | 0.612 | 0.007 | 0.025 | 0.014 | 0.069 | 20.172 | 0.207 |
+| Pre-specified: futures, Rs 1 crore book | 0.113 | 0.565 | 0.004 | 0.024 | 0.055 | 0.221 | 19.655 | 0.210 |
+| Revised: cash, constant weights | 0.741 | 0.845 | 0.035 | 0.033 | - | - | - | - |
+| Revised: futures, no frictions | 0.780 | 0.807 | 0.038 | 0.032 | 0.000 | 0.000 | 15.310 | 0.207 |
+| Revised: futures, Rs 25 crore book | 0.734 | 0.776 | 0.036 | 0.030 | 0.000 | 0.011 | 15.310 | 0.207 |
+| Revised: futures, Rs 5 crore book | 0.724 | 0.782 | 0.035 | 0.030 | 0.012 | 0.051 | 15.103 | 0.208 |
+| Revised: futures, Rs 1 crore book | 0.689 | 0.799 | 0.035 | 0.033 | 0.024 | 0.211 | 14.793 | 0.210 |
+
+
+## 10. Survivorship check: a point-in-time universe
+
+30 distinct stocks entered the universe over 20 formation dates. 10 of them are not in today's 20 and fill 16% of the universe slots (most often: TATAMOTORS (18), TATACONSUM (11), YESBANK (8), ASHOKLEY (8), VBL (7)). 8 of the 56 selected pair-windows involve such a stock. Not available from free data: MINDTREE.
+
+Control: today's 20 stocks through the point-in-time code reproduce the main backtest (largest Sharpe difference 0.005). Regressing each pair the other way round is an arbitrary choice that changes the hedge ratios and the cointegration p-values, and so which pairs are selected; its rows show how much the results depend on that choice.
+
+**Pairs trading on today's large caps, with the pair regressions reversed, and on a universe rebuilt from data available at each date**
+
+| configuration: universe | optimal sharpe | optimal ann_return | zscore sharpe | zscore ann_return |
+|:--|--:|--:|--:|--:|
+| Pre-specified: today's 20 stocks | 0.153 | 0.006 | 0.731 | 0.030 |
+| Revised: today's 20 stocks | 0.741 | 0.035 | 0.845 | 0.033 |
+| Pre-specified: today's 20, each pair regressed the other way | 0.394 | 0.015 | 0.743 | 0.028 |
+| Revised: today's 20, each pair regressed the other way | 0.638 | 0.028 | 0.947 | 0.034 |
+| Pre-specified: point-in-time universe | 0.187 | 0.007 | 0.462 | 0.017 |
+| Revised: point-in-time universe | 0.452 | 0.020 | 0.751 | 0.026 |

@@ -77,8 +77,30 @@ $F(x)=\int_0^\infty u^{r/\theta-1}e^{\sqrt{2\theta/\sigma^2}(x-\mu)u-u^2/2}du$, 
 
 **American options and Longstaff-Schwartz.** Going backwards in time, regress the realised discounted cash flows of in-the-money paths on Laguerre polynomials of $S_t$. This estimates the continuation value $E[\,\cdot\mid S_t]$; exercise where the payoff exceeds it. Applying the fitted rule to an *independent* set of paths gives a low-biased price, which we check against a 2,000-step CRR lattice.
 
+**American options under GARCH (Duan, 1995).** With Gaussian GARCH, the daily log return under the real-world measure is $R_t=\mu+\sqrt{h_t}\,z_t$. Write $\mu=r\Delta-\tfrac12h_t+\lambda_t\sqrt{h_t}$, which defines the unit risk premium $\lambda_t$. Duan's locally risk-neutral valuation relationship keeps the conditional variance and shifts the mean, so under the pricing measure $\xi_t=z_t+\lambda_t\sim N(0,1)$ and
+$$R_t=r\Delta-\tfrac12h_t+\sqrt{h_t}\,\xi_t,\qquad h_{t+1}=\omega+\alpha\,h_t(\xi_t-\lambda_t)^2+\beta h_t.$$
+Because $E[e^{\sqrt{h}\,\xi-h/2}]=1$, the discounted price $e^{-rt}S_t$ is a martingale. There is no lattice for this process, but Longstaff-Schwartz only needs simulated paths. With $\alpha=\beta=0$ the model is GBM, which the tests use as a check against the lattice.
+
 ## 8. Forecast evaluation
 
 - **Log score.** $\frac1n\sum\log p_{t\mid t-1}(r_t)$ is a strictly proper scoring rule. Two models are compared with the Diebold-Mariano statistic, using a Newey-West variance of the score differences.
 - **VaR.** Kupiec's likelihood-ratio test checks the violation *rate*. Christoffersen's test checks that violations are *independent* (no clustering). Their sum is $\chi^2_2$ (conditional coverage).
 - **Probability forecasts.** The Brier score and log loss are proper. Reliability diagrams show calibration. Confidence intervals come from a moving-block bootstrap, because 63-day windows that start 5 days apart overlap.
+
+## 9. Multiple testing in backtests
+
+**Deflated Sharpe ratio** (Bailey & López de Prado, 2014). The probabilistic Sharpe ratio of a strategy with per-period Sharpe $\widehat{SR}$ over $n$ periods, skewness $\gamma_3$ and kurtosis $\gamma_4$ is
+$$\mathrm{PSR}(SR^*)=\Phi\!\left(\frac{(\widehat{SR}-SR^*)\sqrt{n-1}}{\sqrt{1-\gamma_3\widehat{SR}+\tfrac{\gamma_4-1}{4}\widehat{SR}^2}}\right).$$
+If $N$ unskilled strategies are tried and their Sharpe estimates have variance $V$, the best of them is expected to reach
+$$SR_0=\sqrt V\left[(1-\gamma)\,\Phi^{-1}\!\left(1-\tfrac1N\right)+\gamma\,\Phi^{-1}\!\left(1-\tfrac1{Ne}\right)\right],\qquad \gamma\approx0.5772.$$
+The deflated Sharpe ratio is $\mathrm{PSR}(SR_0)$: the probability that the chosen strategy beats the best that luck alone would produce.
+
+**Hansen's SPA test** (2005). With $d_{k,t}$ the excess return of setting $k$ on day $t$, test $H_0:\max_k E[d_k]\le0$ with $T=\max_k\sqrt n\,\bar d_k/\hat\omega_k$. The null distribution comes from the stationary bootstrap (blocks with geometric lengths). Each bootstrap mean is re-centred: settings with clearly negative means keep them, so poor settings cannot inflate the null distribution. White's reality check, which re-centres every setting, gives the conservative upper bound.
+
+**Hold-out.** A setting chosen on 2017-2022 is judged only on 2023 onwards. The rank correlation between the two periods' Sharpe ratios shows whether in-sample winners stay winners.
+
+## 10. Implementation checks
+
+**Futures execution.** Indian cash equities cannot be held short overnight, so a pairs book trades single-stock futures. Each leg becomes a whole number of lots, with lot sizes set at the start of each trading window so that one lot is worth about Rs 7.5 lakh. A trade needing less than half a lot on either leg cannot be placed, and the achievable hedge ratio is the nearest whole-lot ratio. Open positions roll on the last trading day of each month at an assumed 4 bp per leg, and margin is 20% of notional. Futures are assumed to move with the adjusted spot price, so basis risk is ignored. These are stated assumptions, not historical contract data.
+
+**Point-in-time universe.** Choosing today's large caps and testing them over the past only includes companies that did well (survivorship bias). The check rebuilds the universe at every formation date. The candidates are today's 20 stocks plus large, liquid names from the same sectors that later fell sharply or were merged away. In each sector it keeps the five with the highest average traded value (close × volume) over that formation window only. Free data still lacks some delisted names, so this reduces the bias rather than removing it.

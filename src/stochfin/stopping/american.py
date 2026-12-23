@@ -51,6 +51,19 @@ def binomial_american(
     return float(v[0]), boundary
 
 
+def implied_vol_american(price: float, s0: float, k: float, r: float, T: float, n: int = 500) -> float:
+    """The constant (GBM) volatility at which the CRR lattice gives this American put price; NaN if none fits."""
+    from scipy.optimize import brentq
+
+    def gap(sigma: float) -> float:
+        return binomial_american(s0, k, r, sigma, T, n=n)[0] - price
+
+    lo, hi = 1e-3, 2.0
+    if not gap(lo) < 0 < gap(hi):  # price at or below exercise value, or above any plausible volatility
+        return float("nan")
+    return float(brentq(gap, lo, hi, xtol=1e-5))
+
+
 @dataclass
 class LSMResult:
     price: float
