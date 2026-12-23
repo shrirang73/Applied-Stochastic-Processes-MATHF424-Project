@@ -318,4 +318,4 @@ docs/guide/             study guide: guide.tex (prose), generated/ (numbers and 
 
 ---
 
-Started as a 2024 MATH F424 course project with Pranav Saxena.
+Started as a 2024 MATH F424 course project.
