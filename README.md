@@ -29,7 +29,7 @@ frozen data snapshot.
 3. [Are first-passage probabilities calibrated?](#3-are-first-passage-probabilities-calibrated)
 4. [Optimal stopping solvers](#4-optimal-stopping-solvers)
 5. [Walk-forward pairs trading](#5-walk-forward-pairs-trading)
-6. [Reproduce](#reproduce) · [Layout](#project-layout) · [Tests](#what-the-tests-verify) · [Assumptions](#assumptions-that-remain) · [References](#references)
+6. [Reproduce](#reproduce) · [Layout](#project-layout) · [Tests](#what-the-tests-verify) · [Assumptions](#assumptions-that-remain) · [References](#references) · [License](#license)
 
 Full tables: [`reports/RESULTS.md`](reports/RESULTS.md). Derivations: [`docs/THEORY.md`](docs/THEORY.md).
 Study guide (PDF, every idea explained with the code and results; its numbers are generated from the latest run):
@@ -315,6 +315,11 @@ docs/guide/             study guide: guide.tex (prose), generated/ (numbers and 
 - Kupiec (1995); Christoffersen (1998); Diebold & Mariano (1995).
 - Duan (1995), *The GARCH option pricing model*.
 - Bailey & López de Prado (2014), *The deflated Sharpe ratio*; Hansen (2005), *A test for superior predictive ability*; White (2000), *A reality check for data snooping*; Politis & Romano (1994), *The stationary bootstrap*.
+
+## License
+
+The code and documentation are released under the [MIT License](LICENSE). The price data in `data/` comes from Yahoo
+Finance and remains subject to its terms.
 
 ---
 
